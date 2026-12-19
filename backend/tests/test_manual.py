@@ -10,19 +10,29 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "docs" / "manual"
 
 
-def test_links_and_images_of_the_manual_exist():
-    files = sorted(SRC.glob("*.md"))
-    assert len(files) >= 6
+FOLDERS = [SRC, SRC / "en"]
+
+
+@pytest.mark.parametrize("folder", FOLDERS, ids=["ja", "en"])
+def test_links_and_images_of_the_manual_exist(folder):
+    files = sorted(folder.glob("*.md"))
+    assert len(files) == 6
     for f in files:
         for target in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", f.read_text(encoding="utf-8")):
             if not target.startswith("http"):
-                assert (SRC / target).exists(), f"{f.name}: {target}"
+                assert (folder / target).exists(), f"{f.name}: {target}"
 
 
-def test_every_image_of_the_manual_is_used():
-    text = "".join(f.read_text(encoding="utf-8") for f in SRC.glob("*.md"))
-    for img in (SRC / "img").glob("*.png"):
+@pytest.mark.parametrize("folder", FOLDERS, ids=["ja", "en"])
+def test_every_image_of_the_manual_is_used(folder):
+    text = "".join(f.read_text(encoding="utf-8") for f in folder.glob("*.md"))
+    for img in (folder / "img").glob("*.png"):
         assert f"img/{img.name}" in text, img.name
+
+
+def test_both_languages_have_the_same_chapters_and_images():
+    assert sorted(f.name for f in SRC.glob("*.md")) == sorted(f.name for f in (SRC / "en").glob("*.md"))
+    assert sorted(f.name for f in (SRC / "img").glob("*.png")) == sorted(f.name for f in (SRC / "en" / "img").glob("*.png"))
 
 
 def test_built_pages_match_the_sources():
@@ -41,3 +51,7 @@ def test_the_app_serves_the_manual():
     assert r.status_code == 200 and "TycheStat マニュアル" in r.text
     assert 'href="01_start.html"' in r.text
     assert c.get("/manual/img/guide.png").status_code == 200
+    r = c.get("/manual/en/index.html")
+    assert r.status_code == 200 and "TycheStat manual" in r.text
+    assert 'href="../index.html"' in r.text and 'href="01_start.html"' in r.text
+    assert c.get("/manual/en/img/guide.png").status_code == 200

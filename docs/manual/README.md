@@ -1,5 +1,7 @@
 # TycheStat マニュアル
 
+日本語 | [English](en/README.md)
+
 TycheStat の使い方を、画面の順に説明します。初めての方は 1 章から読んでください。
 
 1. [はじめに: 起動と画面](01_start.md)

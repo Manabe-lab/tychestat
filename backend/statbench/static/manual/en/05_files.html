@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Saving, importing and exporting — TycheStat</title>
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<main>
+<h1>5. Saving, importing and exporting</h1>
+<p><a href="index.html">Contents</a> | Previous: <a href="04_graphs.html">4. Graphs and layouts</a></p>
+<h2>Saving and opening a project</h2>
+<ul>
+<li><strong>Save</strong>: saves the whole project (data tables, info sheets, the settings of the analyses, graphs and layouts) as one <code>.sbj</code> file. The file goes to your browser's downloads folder.</li>
+<li><strong>Open</strong>: opens a <code>.sbj</code> file.</li>
+<li><strong>New</strong>: starts a new project. Save the current project first.</li>
+<li><strong>Automatic saving</strong>: the project you are working on is also kept in the browser, so you can continue the next time. This copy exists only in that browser. Use &quot;Save&quot; to keep important data in a file.</li>
+</ul>
+<h2>Importing data</h2>
+<p>Use &quot;Import file&quot;, or drop a file on the screen.</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>What is read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel (.xlsx)</td>
+<td>Choose a sheet; it becomes a data table.</td>
+</tr>
+<tr>
+<td>CSV, tab-separated text</td>
+<td>Read as a data table.</td>
+</tr>
+<tr>
+<td>Prism file (.pzfx)</td>
+<td>The data tables (titles, row titles, subcolumns, excluded values) and info sheets. Analyses and graphs cannot be read: redo them in TycheStat. The binary .pzf format cannot be read; save the file as .pzfx in Prism first.</td>
+</tr>
+</tbody>
+</table>
+<p>You can also paste a copied range straight into a data table (Ctrl+V).</p>
+<h2>Exporting</h2>
+<p>The items of &quot;Export ▾&quot; depend on the sheet that is open.</p>
+<table>
+<thead>
+<tr>
+<th>Sheet</th>
+<th>What can be exported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graph</td>
+<td>SVG, PDF, PNG</td>
+</tr>
+<tr>
+<td>Layout</td>
+<td>PDF, SVG, PNG</td>
+</tr>
+<tr>
+<td>Data table</td>
+<td>Long-format CSV (one value per line), ready for R or Python.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>Copy as tab-separated text</td>
+</tr>
+</tbody>
+</table>
+<h2>Exporting a notebook</h2>
+<p>&quot;Notebook&quot; writes a Jupyter notebook (<code>.ipynb</code>) that re-runs every analysis and graph of the project.</p>
+<ul>
+<li>The code calls scipy, statsmodels, pingouin and the other libraries directly. It runs without TycheStat.</li>
+<li>It shows exactly which function and which settings produced each result on the screen. Use it as supplementary material for a paper or as a record of the analysis.</li>
+<li>An analysis that uses R is included as an R script and needs R to run.</li>
+</ul>
+<h2>Keys</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ctrl+Z / Ctrl+Y</td>
+<td>Undo / redo (data tables)</td>
+</tr>
+<tr>
+<td>Ctrl+V</td>
+<td>Paste</td>
+</tr>
+<tr>
+<td>Ctrl+Shift+V</td>
+<td>Paste with rows and columns swapped</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Rename the sheet</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Close a dialog</td>
+</tr>
+</tbody>
+</table>
+
+</main>
+</body>
+</html>

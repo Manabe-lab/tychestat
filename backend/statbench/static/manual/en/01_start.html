@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Getting started: starting the app and the screen — TycheStat</title>
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<main>
+<h1>1. Getting started: starting the app and the screen</h1>
+<p><a href="index.html">Contents</a> | Next: <a href="02_tables.html">2. Data tables</a></p>
+<h2>Starting the app</h2>
+<ul>
+<li><strong>Windows / macOS package</strong>: start it from its icon. The screen opens in your browser.</li>
+<li><strong>From the source</strong>: as below. <code>http://127.0.0.1:8770/</code> opens.</li>
+</ul>
+<pre><code class="language-bash">python3 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+./run.sh
+</code></pre>
+<p>The calculations run on your own computer. No data are sent anywhere.</p>
+<h2>The first five minutes: open an example</h2>
+<p>The quickest start is an example from the Analysis Advisor.</p>
+<ol>
+<li>Press &quot;Advisor&quot; in the toolbar.</li>
+<li>Choose the card that matches your experiment (for example &quot;One-way ANOVA&quot;).</li>
+<li>Press &quot;Open an example&quot;. A sample data table is created and the parameters of the analysis open.</li>
+<li>Press &quot;OK&quot;. The results sheet is created.</li>
+</ol>
+<p><img src="img/guide.png" alt="Analysis Advisor" /></p>
+<p>To start with your own data, choose &quot;New ▾&quot; → &quot;New Data Table With Graph...&quot; and pick the kind of table (<a href="02_tables.html">chapter 2</a>).</p>
+<h2>The parts of the screen</h2>
+<p><img src="img/result.png" alt="The whole screen" /></p>
+<ul>
+<li><strong>Toolbar</strong> (top): the buttons that apply to the sheet you have open. The buttons on the right change with the kind of sheet (data table, results, graph).</li>
+<li><strong>Navigator</strong> (left): the sheets of the project, in five sections: Data Tables, Info, Results, Graphs and Layouts. Click a name to open that sheet.</li>
+<li><strong>Family</strong> (bottom left): the sheets linked to the current one (its data table, the analyses of that table, its graphs).</li>
+<li><strong>Bottom bar</strong>: show or hide the Navigator, go to the previous or next sheet, go back to the sheet you viewed before, choose a sheet, zoom in and out.</li>
+<li><strong>Language</strong> (top right): switches between English and Japanese.</li>
+</ul>
+<h2>The five kinds of sheet</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data table</td>
+<td>The table you enter values in. A new table gets a graph of the same name.</td>
+</tr>
+<tr>
+<td>Info</td>
+<td>A record of the experiment (date, experimenter, protocol and so on) and free notes.</td>
+</tr>
+<tr>
+<td>Results</td>
+<td>The results of an analysis. They are recalculated when the data change.</td>
+</tr>
+<tr>
+<td>Graph</td>
+<td>A figure made from a data table or from results.</td>
+</tr>
+<tr>
+<td>Layout</td>
+<td>Several graphs arranged on one page.</td>
+</tr>
+</tbody>
+</table>
+<p>&quot;Rename&quot; (F2) changes the name of a sheet. &quot;Delete&quot; cannot be undone.</p>
+<h2>Data and results stay linked</h2>
+<p>When you change a value in a data table, the results and graphs that use the table update by themselves. The same happens when you change the parameters of an analysis. The lines that show significant differences on a graph are redrawn from the new results.</p>
+
+</main>
+</body>
+</html>

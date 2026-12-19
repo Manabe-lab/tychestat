@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. Data tables: kinds and entering data — TycheStat</title>
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<main>
+<h1>2. Data tables: kinds and entering data</h1>
+<p><a href="index.html">Contents</a> | Previous: <a href="01_start.html">1. Getting started</a> | Next: <a href="03_analyses.html">3. Analyses</a></p>
+<h2>Creating a data table</h2>
+<p>Choose &quot;New ▾&quot; → &quot;New Data Table With Graph...&quot; and pick the kind of table in the list on the left. &quot;Start with sample data to follow a tutorial&quot; creates a table that already holds an example of that kind.</p>
+<p><img src="img/new_table.png" alt="New data table" /></p>
+<p>The kind of table follows from the design of the experiment. It also decides which analyses are available.</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>For data like this</th>
+<th>How to enter it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XY</td>
+<td>A Y for each X (dose-response, time course, standard curve)</td>
+<td>One row per X. One Y column per group, with replicates in side-by-side subcolumns.</td>
+</tr>
+<tr>
+<td>Column</td>
+<td>One grouping variable (control and treatments)</td>
+<td>One column per group, replicates stacked down the column. For matched data, one row per subject.</td>
+</tr>
+<tr>
+<td>Grouped</td>
+<td>Two grouping variables (treatment × time)</td>
+<td>Rows are the first factor, columns the second. Replicates go in subcolumns.</td>
+</tr>
+<tr>
+<td>Contingency</td>
+<td>Counts (positive / negative × group)</td>
+<td>The count for each combination of row and column.</td>
+</tr>
+<tr>
+<td>Survival</td>
+<td>Time to an event</td>
+<td>One row per subject. The time in X, and 1 (death / event) or 0 (censored) in the column of the subject's group; the other group columns stay empty.</td>
+</tr>
+<tr>
+<td>Parts of whole</td>
+<td>The breakdown of a whole</td>
+<td>A value for each category.</td>
+</tr>
+<tr>
+<td>Multiple variables</td>
+<td>One row per subject, one column per variable</td>
+<td>For regression, correlation matrices, PCA and so on.</td>
+</tr>
+<tr>
+<td>Nested</td>
+<td>Several measurements from each subject (several cells from each animal)</td>
+<td>Columns are groups, subcolumns are subjects. The measurements of a subject are stacked down its subcolumn.</td>
+</tr>
+</tbody>
+</table>
+<p>In an XY table, X can be numbers with error values, dates or elapsed times. In XY and Grouped tables, Y can also be entered as already calculated values such as mean, SD and N.</p>
+<h2>Entering values</h2>
+<p><img src="img/table.png" alt="Data table" /></p>
+<ul>
+<li>Select a cell and type. Column titles go in the column headings.</li>
+<li>A range copied from Excel or another program is pasted with Ctrl+V. Ctrl+Shift+V pastes it with rows and columns swapped.</li>
+<li>Ctrl+Z undoes, Ctrl+Y redoes.</li>
+<li>&quot;Table Format&quot; changes the kind of table, the number of subcolumns, whether row titles are shown, and so on.</li>
+</ul>
+<h2>Excluding values</h2>
+<p>Select a cell and press &quot;Exclude&quot;. The value is left out of analyses and graphs. It is not deleted: it is shown in blue italics with an asterisk. Press &quot;Exclude&quot; again to bring it back.</p>
+<h2>Importing from a file</h2>
+<p>&quot;Import file&quot; reads Excel (.xlsx), CSV, tab-separated text and Prism files (.pzfx). You can also drop a file on the screen. See <a href="05_files.html">chapter 5</a>.</p>
+<h2>Calculated tables</h2>
+<p>These items under &quot;Transform, Normalize...&quot; in &quot;Analyze&quot; create a new data table that stays linked to the original one.</p>
+<ul>
+<li>Transform (logarithms and others), Transform Concentrations (X)</li>
+<li>Normalize</li>
+<li>Prune rows</li>
+<li>Remove baseline and column math</li>
+<li>Transpose X and Y</li>
+<li>Fraction of total</li>
+</ul>
+<p>The new table can be graphed and analyzed like any other data table. When the original table changes, the calculated table updates.</p>
+<h2>Info sheets</h2>
+<p>&quot;New ▾&quot; → &quot;New Info...&quot; creates a sheet for the experiment date, experiment ID, notebook ID, project, experimenter and protocol, with free notes. You can add rows for your own items (constants).</p>
+
+</main>
+</body>
+</html>

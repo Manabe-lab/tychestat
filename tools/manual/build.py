@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn the manual (docs/manual/*.md) into the pages the app serves (backend/statbench/static/manual).
+"""Turn the manual (docs/manual/*.md in Japanese, docs/manual/en/*.md in English) into the pages the app serves (backend/statbench/static/manual).
 
     python tools/manual/build.py            # write the pages
     python tools/manual/build.py --check    # exit 1 if the pages are not up to date
@@ -18,13 +18,13 @@ SRC = ROOT / "docs" / "manual"
 OUT = ROOT / "backend" / "statbench" / "static" / "manual"
 
 PAGE = """<!doctype html>
-<html lang="ja">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} — TycheStat</title>
-<link rel="icon" type="image/png" href="../favicon.png">
-<link rel="stylesheet" href="manual.css">
+<link rel="icon" type="image/png" href="{up}../favicon.png">
+<link rel="stylesheet" href="{up}manual.css">
 </head>
 <body>
 <main>
@@ -51,44 +51,60 @@ li { margin: 0.2em 0; }
 """
 
 
+LANGS = {"": "ja", "en/": "en"}  # folder under docs/manual (and under the built pages) -> language of the page
+
+
 def page_name(md_name):
     return "index.html" if md_name == "README.md" else md_name[:-3] + ".html"
 
 
+def _link(m):
+    path, name, frag = m.group(1) or "", m.group(2), m.group(3) or ""
+    return f'href="{path}{page_name(name + ".md")}{frag}"'
+
+
 def pages():
-    """{file name: text} of every built page, from the Markdown sources."""
+    """{path under the built folder: text} of every built page, from the Markdown sources."""
     md = MarkdownIt("commonmark").enable("table")
     out = {"manual.css": CSS}
-    for src in sorted(SRC.glob("*.md")):
-        text = src.read_text(encoding="utf-8")
-        body = md.render(text)
-        body = re.sub(r'href="([^":#]+)\.md(#[^"]*)?"', lambda m: f'href="{page_name(m.group(1) + ".md")}{m.group(2) or ""}"', body)
-        title = re.search(r"^# (.+)$", text, re.M).group(1)
-        out[page_name(src.name)] = PAGE.format(title=title, body=body)
+    for folder, lang in LANGS.items():
+        up = "../" * folder.count("/")
+        for src in sorted((SRC / folder).glob("*.md")):
+            text = src.read_text(encoding="utf-8")
+            body = re.sub(r'href="((?:\.\./|[\w-]+/)*)([\w-]+)\.md(#[^"]*)?"', _link, md.render(text))
+            title = re.search(r"^# (.+)$", text, re.M).group(1)
+            out[folder + page_name(src.name)] = PAGE.format(title=title, body=body, lang=lang, up=up)
     return out
 
 
+def images():
+    """{path under the built folder: source file} of every image."""
+    return {f"{folder}img/{img.name}": img for folder in LANGS for img in sorted((SRC / folder / "img").glob("*.png"))}
+
+
 def stale():
-    """Names of built files that differ from the sources (pages and images)."""
-    bad = [name for name, text in pages().items() if not (OUT / name).exists() or (OUT / name).read_text(encoding="utf-8") != text]
-    for img in sorted((SRC / "img").glob("*.png")):
-        built = OUT / "img" / img.name
-        if not built.exists() or built.read_bytes() != img.read_bytes():
-            bad.append("img/" + img.name)
-    keep = set(pages()) | {"img/" + p.name for p in (SRC / "img").glob("*.png")}
-    bad += [p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.relative_to(OUT).as_posix() not in keep] if OUT.exists() else []
+    """Paths of built files that differ from the sources, are missing, or should not be there."""
+    want = pages()
+    bad = [name for name, text in want.items() if not (OUT / name).exists() or (OUT / name).read_text(encoding="utf-8") != text]
+    bad += [name for name, img in images().items() if not (OUT / name).exists() or (OUT / name).read_bytes() != img.read_bytes()]
+    keep = set(want) | set(images())
+    if OUT.exists():
+        bad += [p.relative_to(OUT).as_posix() for p in OUT.rglob("*") if p.is_file() and p.relative_to(OUT).as_posix() not in keep]
     return bad
 
 
 def build():
-    (OUT / "img").mkdir(parents=True, exist_ok=True)
-    keep = set(pages()) | {"img/" + p.name for p in (SRC / "img").glob("*.png")}
-    for old in [p for p in OUT.rglob("*") if p.is_file() and p.relative_to(OUT).as_posix() not in keep]:
-        old.unlink()
-    for name, text in pages().items():
+    want = pages()
+    keep = set(want) | set(images())
+    if OUT.exists():
+        for old in [p for p in OUT.rglob("*") if p.is_file() and p.relative_to(OUT).as_posix() not in keep]:
+            old.unlink()
+    for name, text in want.items():
+        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
         (OUT / name).write_text(text, encoding="utf-8")
-    for img in sorted((SRC / "img").glob("*.png")):
-        shutil.copyfile(img, OUT / "img" / img.name)
+    for name, img in images().items():
+        (OUT / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(img, OUT / name)
 
 
 if __name__ == "__main__":

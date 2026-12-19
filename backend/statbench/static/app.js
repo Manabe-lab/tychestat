@@ -77,8 +77,8 @@ function renderToolbar() {
   secs.push(tsec(L("エクスポート", "Export"),
     tbtn(L("エクスポート ▾", "Export ▾"), (e) => menuUnder(e.currentTarget, exportItems()), null, { disabled: !sheet }),
     tbtn(L("ノートブック", "Notebook"), exportNotebook, L("全解析とグラフを再実行できる Jupyter ノートブックを書き出す", "Write a Jupyter notebook that re-runs every analysis and graph"))));
-  secs.push(tsec(L("ヘルプ", "Help"), tbtn(L("マニュアル", "Manual"), () => window.open("manual/index.html", "_blank", "noopener"),
-    L("使い方のマニュアルを新しいタブで開く", "Open the manual in a new tab (in Japanese)"))));
+  secs.push(tsec(L("ヘルプ", "Help"), tbtn(L("マニュアル", "Manual"), () => window.open(L("manual/index.html", "manual/en/index.html"), "_blank", "noopener"),
+    L("使い方のマニュアルを新しいタブで開く", "Open the manual in a new tab"))));
   put($("toolbar"),
     h("div", { class: "brand" }, h("img", { src: "logo-mark.png", alt: "" }), "TycheStat"),
     ...secs,

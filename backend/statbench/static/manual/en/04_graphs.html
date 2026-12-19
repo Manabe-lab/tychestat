@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. Graphs and layouts — TycheStat</title>
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<main>
+<h1>4. Graphs and layouts</h1>
+<p><a href="index.html">Contents</a> | Previous: <a href="03_analyses.html">3. Analyses</a> | Next: <a href="05_files.html">5. Saving, importing and exporting</a></p>
+<h2>Opening a graph</h2>
+<p>A new data table gets a graph of the same name under &quot;Graphs&quot; in the Navigator. The first time you open it, you choose the type of graph.</p>
+<p><img src="img/graph_type.png" alt="Graph type" /></p>
+<p>Choose a family with the tabs (Individual values, Box and violin, Mean/median &amp; error) and click a thumbnail. &quot;Plot&quot; sets what the line and error bars show (mean with SD, mean with SEM, median with interquartile range and so on). The preview below is drawn from your data.</p>
+<p>&quot;Graph Type&quot; changes the type later. To make another graph from the same data, use &quot;New ▾&quot; → &quot;New Graph of Existing Data...&quot;.</p>
+<h2>The graph sheet</h2>
+<p><img src="img/graph.png" alt="Graph" /></p>
+<p>Double-click the graph to open the dialog for the place you clicked.</p>
+<ul>
+<li>Inside the graph: Format Graph</li>
+<li>On an axis: Format Axes</li>
+<li>At the title: titles and fonts</li>
+</ul>
+<h2>Format Graph</h2>
+<p><img src="img/format_graph.png" alt="Format Graph" /></p>
+<ul>
+<li><strong>Color scheme</strong>: the default is a colorblind-safe scheme (Okabe-Ito). &quot;Color Scheme ▾&quot; in the toolbar changes it too.</li>
+<li><strong>Data set</strong>: with &quot;Change ALL data sets&quot; the settings apply to every data set; choose one to change only that data set. Choose one to change its color and symbol shape.</li>
+<li><strong>Appearance</strong>: scatter dot plot, bar, box and whiskers, violin plot.</li>
+<li><strong>Symbols, Bars and boxes, Error bars, Lines</strong>: size, thickness, fill, direction and so on.</li>
+</ul>
+<h2>Format Axes</h2>
+<p><img src="img/format_axes.png" alt="Format Axes" /></p>
+<ul>
+<li><strong>Frame and Origin</strong>: width and height of the whole graph (mm), thickness of axes and ticks, frame, grid lines, resolution of PNG files. Width and height are the size of the whole figure, including labels and legend.</li>
+<li><strong>X axis / Left Y axis</strong>: range, tick interval, scale, angle of the labels and so on. Leave the angle of the X-axis labels blank to have them slanted only when names would overlap; enter 0 to keep them horizontal.</li>
+<li><strong>Titles &amp; Fonts</strong>: graph title, axis titles, font and font sizes.</li>
+</ul>
+<h2>Showing significant differences: Pairwise Comparisons</h2>
+<p>When an analysis of the table includes multiple comparisons, &quot;Pairwise Comparisons ✱&quot; draws its results on the graph.</p>
+<p><img src="img/pairwise.png" alt="Pairwise Comparisons" /></p>
+<ul>
+<li>&quot;Show the comparisons of this analysis&quot; chooses the analysis.</li>
+<li>Show P values as numbers or as asterisks.</li>
+<li>Show all P values, or only those below 0.05.</li>
+</ul>
+<p>The lines stay linked to the analysis. When the data or the parameters change, the lines update.</p>
+<h2>Layouts: several graphs on one page</h2>
+<p>&quot;New ▾&quot; → &quot;New Layout...&quot; asks for the paper (A4 / Letter, portrait / landscape) and the rows × columns. &quot;Fill the placeholders with graphs, starting with&quot; starts the layout with graphs already placed.</p>
+<p><img src="img/layout_new.png" alt="New layout" /></p>
+<p><img src="img/layout.png" alt="Layout" /></p>
+<ul>
+<li>&quot;Format Layout&quot; on the left sets the paper, the page title, the margin and the space between graphs, the rows × columns and the graph of each place.</li>
+<li>To put a graph in a place, choose it in the list, double-click the place on the page, or drag a graph from the Navigator.</li>
+<li><strong>Keep each graph's own size / Stretch graphs to fill their places</strong>: the first keeps the size set on the graph sheet; the second scales each graph to its place.</li>
+<li><strong>Panel labels</strong>: A, B, C … / a, b, c … / None.</li>
+<li>PDF / SVG / PNG at the top right export the page. Text and lines in the PDF and SVG stay editable in Illustrator and similar programs.</li>
+</ul>
+<h2>Exporting a graph</h2>
+<p>On a graph sheet, press &quot;Export ▾&quot; and choose SVG, PDF or PNG. Text in the SVG and PDF is exported as editable text.</p>
+<p><img src="img/export_menu.png" alt="Export" /></p>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. Analyses: choosing, setting up, reading the results — TycheStat</title>
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="stylesheet" href="../manual.css">
+</head>
+<body>
+<main>
+<h1>3. Analyses: choosing, setting up, reading the results</h1>
+<p><a href="index.html">Contents</a> | Previous: <a href="02_tables.html">2. Data tables</a> | Next: <a href="04_graphs.html">4. Graphs and layouts</a></p>
+<p>Every analysis follows the same steps.</p>
+<ol>
+<li>Open a data table and press &quot;Analyze&quot;.</li>
+<li>Choose the analysis and the data sets to analyze.</li>
+<li>Set the options in the Parameters dialog and press &quot;OK&quot;.</li>
+<li>A results sheet is created.</li>
+</ol>
+<h2>Not sure which analysis? The Analysis Advisor</h2>
+<p>&quot;Advisor&quot; helps you choose an analysis from the shape of your experiment. Narrow the list with &quot;What do you want to learn?&quot; on the left, then click a card to read its details.</p>
+<p><img src="img/guide_card.png" alt="A card of the Analysis Advisor" /></p>
+<p>A card tells you:</p>
+<ul>
+<li><strong>Situation</strong>: the kind of experiment it is for.</li>
+<li><strong>Table and analysis</strong>: which kind of table to enter the data in and which analysis to choose.</li>
+<li><strong>Steps</strong>, <strong>Assumptions</strong>, <strong>Report</strong>.</li>
+<li><strong>Alternatives</strong>: what to use when the assumptions do not hold.</li>
+<li><strong>Evidence</strong>: the source the recommendation is based on.</li>
+</ul>
+<p>&quot;Open an example&quot; creates sample data and the analysis. &quot;Go to this analysis&quot; starts the analysis on your own data table.</p>
+<h2>Choosing an analysis</h2>
+<p><img src="img/analyze.png" alt="Analyze Data" /></p>
+<p>The list on the left is grouped by kind of table. The group that fits the current table is open. On the right, choose the data sets (columns) to analyze.</p>
+<h2>Setting the parameters</h2>
+<p>The Parameters dialog has tabs. For one-way ANOVA, for example, &quot;Experimental Design&quot; asks whether the data are matched, which distribution to assume, and whether to assume equal SDs. The line &quot;Test:&quot; at the bottom shows the test that your choices select.</p>
+<p><img src="img/params_design.png" alt="Experimental Design" /></p>
+<p>&quot;Multiple Comparisons&quot; sets which groups are compared. Decide the comparisons before you look at the data.</p>
+<p><img src="img/params_multiple.png" alt="Multiple Comparisons" /></p>
+<h2>Reading the results</h2>
+<p><img src="img/result.png" alt="Results sheet" /></p>
+<ul>
+<li>The tabs at the top switch between the tables of the results (ANOVA results, Multiple comparisons, and so on).</li>
+<li><strong>Analysis parameters</strong> (toolbar): reopens the parameters. The results are recalculated when you change them.</li>
+<li><strong>Data analyzed</strong>: changes which data sets are analyzed.</li>
+<li><strong>Copy results</strong>: copies the tables as tab-separated text, ready to paste into Excel.</li>
+<li><strong>Methods paragraph</strong>: drafts the &quot;Statistical analysis&quot; paragraph of a paper, in English or Japanese, with the tests used, the functions and their versions, and the references. It is written only from what the results show. (not in 0.1.0)</li>
+<li><strong>Functions used and original papers</strong>: at the bottom of the results. It names the library functions that did the calculation and the original papers of the methods.</li>
+</ul>
+<p>Results can carry notes: when an assumption may not hold, when a setting differs from the library's default, and so on. Read them before you use the results.</p>
+<h2>The analyses</h2>
+<h3>Transform, Normalize... (any table)</h3>
+<p>Transform, Transform Concentrations (X), Normalize, Prune rows, Remove baseline and column math, Transpose X and Y, Fraction of total. The result is a new data table (<a href="02_tables.html">chapter 2</a>).</p>
+<h3>XY tables</h3>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nonlinear regression (curve fit)</td>
+<td>Dose-response (four parameters), Michaelis-Menten, exponential decay, exponential association and others. Parameters can be fixed. Comparison of two models (AIC / BIC, F test; the comparison is not in 0.1.0).</td>
+</tr>
+<tr>
+<td>Linear regression</td>
+<td>Slope and intercept with confidence intervals.</td>
+</tr>
+<tr>
+<td>Fit spline/LOWESS</td>
+<td>Draws a smooth curve.</td>
+</tr>
+<tr>
+<td>Smooth, differentiate or integrate curve; Area under curve</td>
+<td></td>
+</tr>
+<tr>
+<td>Deming (Model II) linear regression</td>
+<td>A line when X also has error.</td>
+</tr>
+<tr>
+<td>Interpolate a standard curve</td>
+<td>Reads unknown samples from a standard curve.</td>
+</tr>
+<tr>
+<td>Row means with SD or SEM; Correlation</td>
+<td></td>
+</tr>
+<tr>
+<td>Robust regression</td>
+<td>Regression resistant to outliers. (not in 0.1.0)</td>
+</tr>
+</tbody>
+</table>
+<h3>Column tables</h3>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t tests (and nonparametric tests)</td>
+<td>Unpaired, Welch, paired, ratio paired, Mann-Whitney, Kolmogorov-Smirnov, Wilcoxon.</td>
+</tr>
+<tr>
+<td>One-way ANOVA (and nonparametric)</td>
+<td>Ordinary, Brown-Forsythe and Welch, repeated measures, Kruskal-Wallis, Friedman, with multiple comparisons.</td>
+</tr>
+<tr>
+<td>One sample t and Wilcoxon test</td>
+<td>Comparison with a theoretical value.</td>
+</tr>
+<tr>
+<td>Descriptive Statistics; Normality and Lognormality Tests; Frequency distribution</td>
+<td></td>
+</tr>
+<tr>
+<td>ROC Curve; Bland-Altman method comparison</td>
+<td>Diagnostic accuracy; agreement of two methods.</td>
+</tr>
+<tr>
+<td>Identify outliers</td>
+<td>Grubbs' method.</td>
+</tr>
+<tr>
+<td>Analyze a stack of P values</td>
+<td>FDR, Holm-Šídák and others.</td>
+</tr>
+<tr>
+<td>Correlation</td>
+<td>Pearson, Spearman.</td>
+</tr>
+<tr>
+<td>Beta regression</td>
+<td>Comparing proportions.</td>
+</tr>
+<tr>
+<td>Equivalence test (TOST); Estimation plot; Intraclass correlation (ICC); Fleiss' kappa</td>
+<td>(not in 0.1.0)</td>
+</tr>
+</tbody>
+</table>
+<h3>Grouped tables</h3>
+<p>Two-way ANOVA (including repeated measures), Three-way ANOVA, Row means with SD or SEM, Multiple t tests (one per row), Beta regression. The volcano plot of multiple t tests is not in 0.1.0.</p>
+<h3>Contingency tables</h3>
+<p>Chi-square and Fisher's exact test, chi-square test for trend, relative risk, odds ratio, difference between proportions and NNT, sensitivity and specificity, Fraction of total. Cohen's kappa is not in 0.1.0.</p>
+<h3>Survival tables</h3>
+<p>Survival curve (Kaplan-Meier), log-rank test, Gehan-Breslow-Wilcoxon test, median survival, hazard ratio. Cumulative incidence with competing risks is not in 0.1.0.</p>
+<h3>Parts of whole tables</h3>
+<p>Fraction of total, Compare observed distribution with expected (binomial test, chi-square goodness of fit).</p>
+<h3>Multiple variables tables</h3>
+<p>Correlation matrix, Multiple linear regression, Multiple logistic regression, Poisson regression, Cox proportional hazards regression, Multifactor ANOVA, Principal Component Analysis (PCA), Hierarchical clustering, K-means clustering, Descriptive Statistics, Identify outliers. t tests, survival curves and nonlinear regression can also be run on chosen variables.</p>
+<p>Robust regression, Negative binomial regression, Ordinal logistic regression, Partial correlation, Meta-analysis (forest plot), Intraclass correlation and Fleiss' kappa are not in 0.1.0.</p>
+<h3>Nested tables</h3>
+<p>Nested t test, Nested one-way ANOVA. The Bayesian mixed-effects model needs additional libraries (see &quot;Optional additions&quot; below).</p>
+<h2>Sample size and power</h2>
+<p>Press &quot;Power&quot; in the toolbar. No data table is used. (not in 0.1.0)</p>
+<p><img src="img/power.png" alt="Sample size and power" /></p>
+<p>Choose the test (unpaired t test, paired / one-sample t test, one-way ANOVA, comparison of two proportions, test of a correlation coefficient), choose which one of sample size, power, detectable effect size and significance level to solve for, and enter the others.</p>
+<h2>How the statistics are calculated</h2>
+<ul>
+<li>The calculations are done by functions of scipy, statsmodels, pingouin, scikit-posthocs, lmfit, scikit-learn and scikit-survival. TycheStat has no statistical formulas of its own.</li>
+<li>Where a setting differs from the library's default, there is an option to follow the library's default.</li>
+<li>A method that no Python library provides is either shown as unavailable, or replaced by another method with a note in the results that says so.</li>
+</ul>
+<h2>Optional additions</h2>
+<ul>
+<li><strong>R</strong>: with R and the packages <code>emmeans</code>, <code>lme4</code> and <code>lmerTest</code>, you also get Tukey and Dunnett comparisons after repeated-measures and two-way ANOVA, the mixed-effects model for repeated measures with missing values, and more. Install R, run <code>Rscript tools/install_r_packages.R</code>, and restart the app. The Parameters dialogs show which features are available.</li>
+<li><strong>Bayesian mixed-effects model</strong>: <code>pip install -r backend/requirements-bayes.txt</code> makes it available. (not in 0.1.0)</li>
+</ul>
+<p>Everything else works without either of them.</p>
+
+</main>
+</body>
+</html>

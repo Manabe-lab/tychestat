@@ -9,7 +9,7 @@
 実験データの表を入力し、統計解析と論文用のグラフを作るデスクトップアプリです。
 Python だけで動き、Windows / macOS / Linux で同じコードを使います(計算エンジンをローカルで起動し、画面はブラウザ)。
 
-使い方は[マニュアル](docs/manual/README.md)にあります。アプリの「マニュアル」ボタンからも開けます。
+使い方は[マニュアル](docs/manual/README.md)にあります([English](docs/manual/en/README.md))。アプリの「マニュアル」ボタンからも開けます。
 
 プロジェクトの解析とグラフは、Jupyter ノートブックとして書き出せます。コードは統計ライブラリ(scipy、statsmodels、pingouin など)を直接呼ぶので、TycheStat がなくても結果を再実行して確かめられます。
 
