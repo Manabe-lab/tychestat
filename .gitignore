@@ -1,0 +1,10 @@
+build/
+dist/
+docs/reference/
+*.ipynb
+.ipynb_checkpoints/
+*.pyc
+__pycache__/
+.pytest_cache/
+*.sbj
+.venv/

@@ -1,0 +1,5 @@
+# Optional: the Bayesian mixed-effects model (statbench/bayesmixed.py). pip install -r requirements-bayes.txt
+arviz==1.3.0
+bambi==0.22.0
+nutpie==0.16.11
+pymc==6.5.0
