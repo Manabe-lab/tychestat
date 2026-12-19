@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. 保存、読み込み、書き出し — TycheStat</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<main>
+<h1>5. 保存、読み込み、書き出し</h1>
+<p><a href="index.html">目次</a> | 前: <a href="04_graphs.html">4. グラフとレイアウト</a></p>
+<h2>プロジェクトを保存する、開く</h2>
+<ul>
+<li><strong>保存</strong>: ツールバーの「保存」で、プロジェクト全体(データ表、情報、結果の設定、グラフ、レイアウト)を 1 つの <code>.sbj</code> ファイルとして保存します。ファイルはブラウザのダウンロード先にできます。</li>
+<li><strong>開く</strong>: 「開く」で <code>.sbj</code> ファイルを選びます。</li>
+<li><strong>新規</strong>: 新しいプロジェクトを始めます。いまのプロジェクトは、先に保存してください。</li>
+<li><strong>自動保存</strong>: 作業中のプロジェクトは、ブラウザの中にも自動で保存され、次に開いたときに続きから始められます。ただし、これはそのブラウザの中だけの控えです。大事なデータは「保存」でファイルに残してください。</li>
+</ul>
+<h2>データを読み込む</h2>
+<p>「ファイルを読み込む」から、または画面へのドロップで読み込めます。</p>
+<table>
+<thead>
+<tr>
+<th>形式</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Excel(.xlsx)</td>
+<td>シートを選んで、データ表として読み込みます。</td>
+</tr>
+<tr>
+<td>CSV、タブ区切りテキスト</td>
+<td>データ表として読み込みます。</td>
+</tr>
+<tr>
+<td>Prism のファイル(.pzfx)</td>
+<td>データ表(タイトル、行のタイトル、副列、除外した値)と情報シートを読み込みます。解析とグラフは読み込めないので、TycheStat で作り直します。バイナリ形式の .pzf は読めません。Prism で .pzfx として保存し直してください。</td>
+</tr>
+</tbody>
+</table>
+<p>Excel などからのコピーは、データ表に直接貼り付けることもできます(Ctrl+V)。</p>
+<h2>書き出す</h2>
+<p>「エクスポート ▾」の内容は、開いているシートで変わります。</p>
+<table>
+<thead>
+<tr>
+<th>シート</th>
+<th>書き出せるもの</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>グラフ</td>
+<td>SVG、PDF、PNG</td>
+</tr>
+<tr>
+<td>レイアウト</td>
+<td>PDF、SVG、PNG</td>
+</tr>
+<tr>
+<td>データ表</td>
+<td>縦持ち CSV(1 行 = 1 測定値)。R や Python でそのまま使える形です。</td>
+</tr>
+<tr>
+<td>結果</td>
+<td>タブ区切りのテキストとしてコピー</td>
+</tr>
+</tbody>
+</table>
+<h2>ノートブックに書き出す</h2>
+<p>「ノートブック」を押すと、プロジェクトのすべての解析とグラフを再実行できる Jupyter ノートブック(<code>.ipynb</code>)ができます。</p>
+<ul>
+<li>コードは、scipy、statsmodels、pingouin などのライブラリを直接呼びます。TycheStat がなくても実行できます。</li>
+<li>画面で得た結果が、どの関数のどの設定で計算されたかを、そのまま確かめられます。論文の補足資料や、解析の記録として使えます。</li>
+<li>R を使う解析は R のスクリプトとして入り、実行には R が必要です。</li>
+</ul>
+<h2>キー操作</h2>
+<table>
+<thead>
+<tr>
+<th>キー</th>
+<th>動作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ctrl+Z / Ctrl+Y</td>
+<td>元に戻す / やり直す(データ表)</td>
+</tr>
+<tr>
+<td>Ctrl+V</td>
+<td>貼り付け</td>
+</tr>
+<tr>
+<td>Ctrl+Shift+V</td>
+<td>行と列を入れ替えて貼り付け</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>シートの名前の変更</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>ダイアログを閉じる</td>
+</tr>
+</tbody>
+</table>
+
+</main>
+</body>
+</html>

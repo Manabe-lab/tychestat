@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. 解析: 選び方、設定、結果 — TycheStat</title>
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+<main>
+<h1>3. 解析: 選び方、設定、結果</h1>
+<p><a href="index.html">目次</a> | 前: <a href="02_tables.html">2. データ表</a> | 次: <a href="04_graphs.html">4. グラフとレイアウト</a></p>
+<p>解析の流れは、どれも同じです。</p>
+<ol>
+<li>データ表を開いて「解析 (Analyze)」を押す。</li>
+<li>解析と、解析するデータセットを選ぶ。</li>
+<li>「パラメータ」のダイアログで設定して「OK」を押す。</li>
+<li>結果のシートができる。</li>
+</ol>
+<h2>どの解析を使うか迷ったら: 解析ガイド</h2>
+<p>「解析ガイド」は、実験の形から解析を選ぶための画面です。左の「何を知りたいですか?」で絞り込み、カードを押すと詳しい説明が開きます。</p>
+<p><img src="img/guide_card.png" alt="解析ガイドのカード" /></p>
+<p>カードには、次のことが書いてあります。</p>
+<ul>
+<li><strong>場面</strong>: どういう実験のときに使うか。</li>
+<li><strong>表と解析</strong>: どの種類の表に入力し、どの解析を選ぶか。</li>
+<li><strong>手順</strong>、<strong>前提・注意</strong>、<strong>報告するもの</strong>。</li>
+<li><strong>ほかの選択肢</strong>: 前提が合わないときに使う解析。</li>
+<li><strong>根拠</strong>: 推奨のもとにした資料。</li>
+</ul>
+<p>「例を開く」でサンプルのデータと解析ができます。「この解析へ進む」で、自分のデータ表にその解析を始められます。</p>
+<h2>解析を選ぶ</h2>
+<p><img src="img/analyze.png" alt="データの解析" /></p>
+<p>左の一覧は、表の種類ごとにまとまっています。いまの表で使える区分が開いた状態で出ます。右で、解析するデータセット(列)を選びます。</p>
+<h2>パラメータを設定する</h2>
+<p>設定のダイアログは、タブに分かれています。たとえば一元配置分散分析では、「実験デザイン」で対応の有無、分布の仮定、SD が等しいと仮定するかを選びます。選んだ内容に応じて、下に「選ばれる検定」が表示されます。</p>
+<p><img src="img/params_design.png" alt="実験デザイン" /></p>
+<p>「多重比較」では、どの組を比べるかを選びます。比べる組は、データを見る前に決めてください。</p>
+<p><img src="img/params_multiple.png" alt="多重比較" /></p>
+<h2>結果を読む</h2>
+<p><img src="img/result.png" alt="結果のシート" /></p>
+<ul>
+<li>上のタブで、結果の表を切り替えます(分散分析の結果、多重比較 など)。</li>
+<li><strong>解析パラメータ</strong>(ツールバー): 設定を開き直して変更できます。結果は計算し直されます。</li>
+<li><strong>解析するデータ</strong>: 解析するデータセットを選び直します。</li>
+<li><strong>結果をコピー</strong>: 表をタブ区切りのテキストでコピーします。Excel などに貼り付けられます。</li>
+<li><strong>統計解析の文章</strong>: 論文の「統計解析」の段落の下書きを、日本語か英語で作ります。使った検定、関数とバージョン、文献が入ります。結果に出ている内容だけから作ります。(0.1.0 には未収録)</li>
+<li><strong>計算に使った関数と手法の原著</strong>: 結果のいちばん下にあります。どのライブラリのどの関数で計算したかと、手法の原著が出ます。</li>
+</ul>
+<p>結果に注が付くことがあります。前提が満たされていないおそれがあるとき、ライブラリの既定と違う設定を使ったとき、などです。読んでから結果を使ってください。</p>
+<h2>解析の一覧</h2>
+<h3>変換、正規化など(どの表でも)</h3>
+<p>変換、濃度(X)の変換、正規化、行の間引き、ベースラインの除去と列の演算、X と Y の入れ替え、合計に対する割合。結果は新しいデータ表になります(<a href="02_tables.html">2 章</a>)。</p>
+<h3>XY の表</h3>
+<table>
+<thead>
+<tr>
+<th>解析</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>非線形回帰(カーブフィット)</td>
+<td>用量反応(4 パラメータ)、Michaelis-Menten、指数減衰、指数会合など。パラメータの固定、2 つのモデルの比較(AIC / BIC、F 検定。比較は 0.1.0 には未収録)。</td>
+</tr>
+<tr>
+<td>線形回帰</td>
+<td>傾きと切片、信頼区間。</td>
+</tr>
+<tr>
+<td>スプライン / LOWESS</td>
+<td>なめらかな曲線を描きます。</td>
+</tr>
+<tr>
+<td>曲線の平滑化・微分・積分、曲線下面積</td>
+<td></td>
+</tr>
+<tr>
+<td>Deming 回帰</td>
+<td>X にも誤差があるときの直線。</td>
+</tr>
+<tr>
+<td>標準曲線からの内挿</td>
+<td>検量線から未知の試料の値を求めます。</td>
+</tr>
+<tr>
+<td>行の平均と SD / SEM、相関</td>
+<td></td>
+</tr>
+<tr>
+<td>ロバスト回帰</td>
+<td>外れ値に強い回帰。(0.1.0 には未収録)</td>
+</tr>
+</tbody>
+</table>
+<h3>Column(列)の表</h3>
+<table>
+<thead>
+<tr>
+<th>解析</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t 検定(とノンパラメトリック検定)</td>
+<td>対応なし、Welch、対応あり、比の対応あり、Mann-Whitney、Kolmogorov-Smirnov、Wilcoxon。</td>
+</tr>
+<tr>
+<td>一元配置分散分析(とノンパラメトリック)</td>
+<td>通常、Brown-Forsythe と Welch、反復測定、Kruskal-Wallis、Friedman。多重比較つき。</td>
+</tr>
+<tr>
+<td>1 標本の t 検定と Wilcoxon 検定</td>
+<td>理論値との比較。</td>
+</tr>
+<tr>
+<td>記述統計、正規性の検定、度数分布</td>
+<td></td>
+</tr>
+<tr>
+<td>ROC 曲線、Bland-Altman</td>
+<td>診断の性能、測定法の比較。</td>
+</tr>
+<tr>
+<td>外れ値の検出</td>
+<td>Grubbs の方法。</td>
+</tr>
+<tr>
+<td>複数の P 値の解析</td>
+<td>FDR、Holm-Šídák など。</td>
+</tr>
+<tr>
+<td>相関</td>
+<td>Pearson、Spearman。</td>
+</tr>
+<tr>
+<td>Beta 回帰</td>
+<td>割合の比較。</td>
+</tr>
+<tr>
+<td>同等性の検定 (TOST)、推定プロット、級内相関係数 (ICC)、Fleiss の κ</td>
+<td>(0.1.0 には未収録)</td>
+</tr>
+</tbody>
+</table>
+<h3>Grouped(グループ)の表</h3>
+<p>二元配置分散分析(反復測定を含む)、三元配置分散分析、行の平均と SD / SEM、行ごとの t 検定、Beta 回帰。行ごとの t 検定のボルケーノプロットは 0.1.0 には未収録です。</p>
+<h3>Contingency(分割表)</h3>
+<p>χ² 検定と Fisher の正確検定、傾向の χ² 検定、相対危険度、オッズ比、割合の差と NNT、感度と特異度、合計に対する割合。Cohen の κ は 0.1.0 には未収録です。</p>
+<h3>Survival(生存)の表</h3>
+<p>生存曲線(Kaplan-Meier)、log-rank 検定、Gehan-Breslow-Wilcoxon 検定、生存期間の中央値、ハザード比。競合リスクの累積発生率は 0.1.0 には未収録です。</p>
+<h3>Parts of whole(全体に対する割合)の表</h3>
+<p>合計に対する割合、観測分布と期待分布の比較(二項検定、χ² 適合度検定)。</p>
+<h3>Multiple variables(多変量)の表</h3>
+<p>相関行列、重回帰、多重ロジスティック回帰、Poisson 回帰、Cox 比例ハザード回帰、多因子分散分析、主成分分析(PCA)、階層クラスタリング、k-means クラスタリング、記述統計、外れ値の検出。変数を選んで t 検定、生存曲線、非線形回帰もできます。</p>
+<p>ロバスト回帰、負の二項回帰、順序ロジスティック回帰、偏相関、メタ解析(フォレストプロット)、級内相関係数、Fleiss の κ は 0.1.0 には未収録です。</p>
+<h3>Nested(入れ子)の表</h3>
+<p>入れ子の t 検定、入れ子の一元配置分散分析。Bayes の混合効果モデルは追加のライブラリが必要です(下の「任意の追加」)。</p>
+<h2>サンプルサイズと検出力</h2>
+<p>ツールバーの「検出力」から開きます。データ表は使いません。(0.1.0 には未収録)</p>
+<p><img src="img/power.png" alt="サンプルサイズと検出力" /></p>
+<p>検定(対応のない t 検定、対応のある / 1 標本の t 検定、一元配置分散分析、2 つの割合の比較、相関係数の検定)を選び、例数、検出力、検出できる効果量、有意水準のうち求めたいもの 1 つを選んで、残りを入力します。</p>
+<h2>統計の計算について</h2>
+<ul>
+<li>計算は scipy、statsmodels、pingouin、scikit-posthocs、lmfit、scikit-learn、scikit-survival の関数で行います。TycheStat が独自の計算式を持つことはありません。</li>
+<li>ライブラリの既定と違う設定を使う所には、ライブラリの既定に合わせる選択肢があります。</li>
+<li>Python のライブラリにない手法は、使えないものとして表示するか、別の方法を使ってその旨を結果の注に書きます。</li>
+</ul>
+<h2>任意の追加</h2>
+<ul>
+<li><strong>R</strong>: R と <code>emmeans</code>、<code>lme4</code>、<code>lmerTest</code> が入っていると、反復測定・二元配置のあとの Tukey / Dunnett、欠けた値がある反復測定の混合効果モデルなどが使えます。R を入れたあと <code>Rscript tools/install_r_packages.R</code> を実行し、アプリを起動し直します。使える機能は、解析の設定の画面に出ます。</li>
+<li><strong>Bayes の混合効果モデル</strong>: <code>pip install -r backend/requirements-bayes.txt</code> で使えるようになります。(0.1.0 には未収録)</li>
+</ul>
+<p>どちらも、入れなくてもほかの解析はすべて動きます。</p>
+
+</main>
+</body>
+</html>

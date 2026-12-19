@@ -9,6 +9,10 @@ English | [日本語](README.ja.md)
 TycheStat is a desktop app for the statistics and graphs of laboratory data: enter a table, run an analysis, and get a publication-quality graph.
 It needs only Python and runs the same code on Windows, macOS and Linux (a local computing engine, with the screen in your browser). The interface is in English and Japanese.
 
+Manual (in Japanese): [docs/manual](docs/manual/README.md). It also opens from the Manual button of the app.
+
+Every analysis and graph of a project can be exported as a Jupyter notebook. Its code calls the statistics libraries (scipy, statsmodels, pingouin and others) directly, so the results can be re-run and checked without TycheStat.
+
 ## Start
 
 ```bash
