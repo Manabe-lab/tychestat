@@ -100,6 +100,10 @@ ROUT 法の外れ値検出・傾向の log-rank 検定・一部の信頼区間(B
 cd backend && ../.venv/bin/python -m pytest -q
 ```
 
+## 名前の由来
+
+TycheStat の名前は、ギリシャ神話の偶然と幸運の女神テュケー(Tyche)にちなみます。ローマ神話ではフォルトゥナ(Fortuna)にあたります。テュケーは、守護する都市を表す城壁冠と、豊かさを表す豊穣の角を持つ姿で描かれます。フォルトゥナは、運の浮き沈みを表す運命の輪を回します。
+
 ## ライセンス
 
 TycheStat は GNU General Public License v3.0 以降(GPL-3.0-or-later)で公開しています。全文は [LICENSE](LICENSE) にあります。

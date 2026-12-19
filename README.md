@@ -71,6 +71,10 @@ cd backend && ../.venv/bin/python -m pytest -q
 The display name is TycheStat (Tyche: the goddess of fortune and chance). The Python package and folder keep the working name `statbench`.
 The server keeps no state: the project lives in the browser, which sends the tables with each request.
 
+## About the name
+
+TycheStat is named after Tyche, the Greek goddess of fortune and chance, known to the Romans as Fortuna. Tyche is shown with a mural crown, for the city she protects, and a horn of plenty, for abundance; Fortuna turns the wheel of fortune, on which luck rises and falls.
+
 ## License
 
 TycheStat is released under the GNU General Public License, version 3 or later (GPL-3.0-or-later); see [LICENSE](LICENSE).
