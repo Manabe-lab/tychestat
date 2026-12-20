@@ -13,6 +13,10 @@ Python だけで動き、Windows / macOS / Linux で同じコードを使いま�
 
 プロジェクトの解析とグラフは、Jupyter ノートブックとして書き出せます。コードは統計ライブラリ(scipy、statsmodels、pingouin など)を直接呼ぶので、TycheStat がなくても結果を再実行して確かめられます。
 
+## ダウンロード
+
+Windows 版と macOS 版(Apple silicon)は[リリースのページ](https://github.com/Manabe-lab/tychestat/releases/latest)にあります。Python を同梱しているので、ほかに入れるものはありません。0.1.0 の配布版はこのソースより古く、入っていない解析はリリースのページに書いてあります。
+
 ## 起動
 
 ```bash

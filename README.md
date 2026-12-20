@@ -13,6 +13,10 @@ Manual: [English](docs/manual/en/README.md), [日本語](docs/manual/README.md).
 
 Every analysis and graph of a project can be exported as a Jupyter notebook. Its code calls the statistics libraries (scipy, statsmodels, pingouin and others) directly, so the results can be re-run and checked without TycheStat.
 
+## Download
+
+Packages for Windows and macOS (Apple silicon) are on the [Releases page](https://github.com/Manabe-lab/tychestat/releases/latest). They bring their own Python, so nothing else needs to be installed. The 0.1.0 packages are older than this source; the release page lists the analyses they do not include.
+
 ## Start
 
 ```bash
