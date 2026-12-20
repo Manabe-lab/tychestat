@@ -60,9 +60,7 @@ const TYPES = {
     ["ci", L("階段状と 95% 信頼区間", "Staircase with 95% CI"), { censorTicks: true, survError: "ci" }],
     ["plain", L("階段状(目盛りなし)", "Staircase"), { censorTicks: false, survError: "" }]] }],
   parts: [{ tab: null, items: [["pie", L("円グラフ", "Pie chart"), { donut: false }], ["donut", L("ドーナツグラフ", "Donut chart"), { donut: true }]] }],
-  nested: [{ tab: null, items: [["scatter", L("副列ごとの散布図と平均", "Scatter plot by subcolumn, with means"), { style: "", showPoints: true }],
-    // SuperPlot (Lord et al. 2020): values coloured by biological replicate (subcolumn), replicate means, mean and error of those means
-    ["superplot", L("SuperPlot(反復ごとに色分け、反復の平均、その平均と誤差)", "SuperPlot (colored by replicate, replicate means, their mean and error)"), { style: "superplot", showPoints: true }]] }],
+  nested: [{ tab: null, items: [["scatter", L("副列ごとの散布図と平均", "Scatter plot by subcolumn, with means"), { showPoints: true }]] }],
   multiple: [{ tab: null, items: [ // graphs of Multiple-variables tables (variables chosen in Format Graph)
     ["mvscatter", L("散布図(カテゴリ別)/ バブルプロット", "Scatter plot by category / bubble plot"), { style: "scatter", showPoints: true }],
     ["mvbar", L("棒グラフ(カテゴリ別)", "Bar graph by category"), { style: "bar", showPoints: true }],
@@ -281,7 +279,6 @@ export function formatGraphDialog(g, active) {
   const s = g.spec;
   const xy = t.type === "xy", col = t.type === "column", grp = t.type === "grouped" || t.type === "contingency";
   const surv = t.type === "survival", pie = t.type === "parts";
-  const nestedT = t.type === "nested", curvesT = t.type === "survcurves"; // nested tables (SuperPlot option); step curves of a result (cumulative incidence, Cox)
   const names = groupNames(t), used = usedDatasets(t);
   s.groupStyle = s.groupStyle || {};
   const gs = (name) => (s.groupStyle[name] = s.groupStyle[name] || {});
@@ -338,43 +335,12 @@ export function formatGraphDialog(g, active) {
             one !== null && field(L("線の種類:", "Pattern:"), selectEl(st.line || "", LINES, (v) => setG(one, "line", v)))),
           group(L("そのほかのオプション", "Additional options"), b.chk("legend", L("凡例を表示", "Show legend"), true)));
       }
-      if (curvesT) { // step curves computed by an analysis: cumulative incidence (with confidence bands), estimated survival of a Cox model
-        const bands = ((t.curves || [])[0] || {}).lo != null;
-        return put(boxEl,
-          field(L("配色:", "Color scheme:"), h("div", { class: "pair" }, selectEl(s.palette || "okabe", SCHEMES.filter(([k]) => S.meta.palettes[k]), (v) => { setScheme(g, v); draw(); }), swatches(s.palette || "okabe"))),
-          group(L("曲線", "Curves"),
-            field(L("表示:", "Show results as:"), b.sel("survScale", [["percent", L("百分率", "Percents")], ["fraction", L("割合", "Fractions")]])),
-            bands && field(L("誤差範囲:", "Error bars:"), b.sel("survError", [["", L("なし", "None")], ["ci", L("信頼区間(帯)", "Confidence interval (band)")]])),
-            field(L("線の太さ (pt):", "Line thickness (pt):"), b.num("lineWidth", "1.4"))),
-          group(L("そのほかのオプション", "Additional options"), b.chk("legend", L("凡例を表示", "Show legend"), true)));
-      }
-      if (nestedT && s.style === "superplot") { // SuperPlot: colours are those of the biological replicates (subcolumns), not of the data sets
-        return put(boxEl,
-          field(L("配色(反復ごとの色):", "Color scheme (one color per replicate):"), h("div", { class: "pair" },
-            selectEl(s.palette || "okabe", SCHEMES.filter(([k]) => S.meta.palettes[k]), (v) => { setScheme(g, v); draw(); }), swatches(s.palette || "okabe"))),
-          group(L("スタイル", "Style"),
-            field(L("外観:", "Appearance:"), selectEl(s.style ?? "", [["", L("副列ごとの散布図と平均", "Scatter plot by subcolumn, with means")], ["superplot", "SuperPlot"]], (v) => { b.set("style", v); draw(); })),
-            field(L("反復の平均のまとめ方:", "Summary of the replicate means:"), b.sel("error", [["sd", L("平均と SD", "Mean with SD")], ["sem", L("平均と SEM", "Mean with SEM")], ["ci95", L("平均と 95% CI", "Mean with 95% CI")], ["none", L("平均のみ", "Mean")]])),
-            h("p", { class: "hint" }, L("副列 = 生物学的な反復(実験・個体)、その中の値 = 技術的な反復や細胞です。小さい点は個々の値、大きい印は反復ごとの平均で、同じ番号の副列はどの列でも同じ色です。線と誤差範囲は「反復の平均」の平均と SD / SEM で、N は反復の数です(Lord ら 2020)。検定は入れ子の t 検定 / 入れ子の一元配置分散分析で行います。",
-              "Subcolumns = biological replicates (experiments, animals); the values in one = technical replicates or cells. Small points are the individual values, large markers the mean of each replicate; a subcolumn number has the same color in every column. The line and error bars are the mean and SD / SEM of the replicate means, so N is the number of replicates (Lord et al. 2020). Test with the nested t test / nested one-way ANOVA."))),
-          group(L("記号", "Symbols"),
-            b.chk("showPoints", L("個々の値を小さい点で表示", "Show the individual values as small points"), true),
-            field(L("個々の値の大きさ / 不透明度 (0〜1):", "Size of the individual values / Opacity (0-1):"), h("div", { class: "pair" }, b.num("markerSize", "3"), b.num("pointAlpha", "0.45"))),
-            field(L("反復の平均の大きさ / 縁の太さ (pt):", "Size of the replicate means / Border thickness (pt):"), h("div", { class: "pair" }, b.num("superMeanSize", "9"), b.num("markerEdge", "0.8"))),
-            field(L("個々の値の横の散らし幅 (0〜0.45):", "Horizontal spread of the individual values (0-0.45):"), b.num("jitter", "0.28")),
-            b.chk("superShapes", L("反復ごとに記号の形も変える", "Also use a different symbol shape for each replicate"), false)),
-          group(L("線と誤差範囲", "Line and error bars"),
-            field(L("平均の線の太さ (pt) / 長さ (0〜1):", "Mean line thickness (pt) / Length (0-1):"), h("div", { class: "pair" }, b.num("meanWidth", "1.2"), b.num("meanLen", "0.6"))),
-            field(L("誤差範囲の太さ / 横棒の長さ (pt):", "Error bar thickness / Cap length (pt):"), h("div", { class: "pair" }, b.num("errWidth", "0.9"), b.num("capSize", "5")))),
-          group(L("そのほかのオプション", "Additional options"), b.chk("legend", L("反復の凡例を表示", "Show a legend of the replicates"), true)));
-      }
       put(boxEl,
         dataSet === "all" && field(L("配色:", "Color scheme:"), h("div", { class: "pair" },
           selectEl(s.palette || "okabe", SCHEMES.filter(([k]) => S.meta.palettes[k]), (v) => { setScheme(g, v); draw(); }), swatches(s.palette || "okabe"))),
         field(L("データセット:", "Data set:"), selectEl(dataSet, [["all", L("--すべてのデータセットを変更--", "--Change ALL data sets--")], ...used.map((i) => [String(i), `${t.name}:${letter(i)}:${names[i]}`])], (v) => { dataSet = v; draw(); })),
         group(L("スタイル", "Style"),
           col && field(L("外観:", "Appearance:"), b.sel("style", [["scatter", L("散布図", "Scatter dot plot")], ["bar", L("棒", "Bar")], ["box", L("箱ひげ", "Box and whiskers")], ["violin", L("バイオリン", "Violin plot")]])),
-          nestedT && field(L("外観:", "Appearance:"), selectEl(s.style ?? "", [["", L("副列ごとの散布図と平均", "Scatter plot by subcolumn, with means")], ["superplot", "SuperPlot"]], (v) => { b.set("style", v); draw(); })),
           grp && field(L("外観:", "Appearance:"), selectEl(s.style ?? "", [["", L("棒", "Bar")], ["line", L("折れ線", "Line")], ["stacked", L("積み上げ棒", "Stacked bars")]],
             (v) => { b.set("style", v); draw(); })),
           grp && s.style === "stacked" && field(L("積み上げ方:", "Stacking:"), b.sel("stackBy", [["", L("行ごとに 1 本、列(データセット)を積む", "One bar per row, data sets stacked")],
@@ -402,10 +368,7 @@ export function formatGraphDialog(g, active) {
           field(L("矢印と名前の色:", "Color of the arrows and their names:"), h("span", {},
             h("input", { type: "color", value: s.arrowColor || "#c0392b", oninput: (e) => b.set("arrowColor", e.target.value) }),
             h("button", { class: "small", title: L("既定の色に戻す", "Back to the default color"), onclick: () => { b.set("arrowColor", ""); draw(); } }, "↺"))),
-          field(L("矢印の太さ (pt):", "Thickness of the arrows (pt):"), b.num("arrowWidth", L("軸の太さ × 1.2", "Axis thickness x 1.2"))),
-          field(L("矢じりの大きさ:", "Size of the arrowheads:"), b.num("arrowHeadSize", L("自動", "Auto"))),
-          h("div", { class: "hint" }, L("矢じりの大きさは 10 が標準です(20 で 2 倍)。空欄のときは 10 で、矢印を標準より太くしたときだけ太さに比例して大きくなります。",
-            "For the arrowheads 10 is the usual size (20 is twice as large). Blank: 10, and larger in proportion only when the arrows are thicker than usual."))),
+          field(L("矢印の太さ (pt):", "Thickness of the arrows (pt):"), b.num("arrowWidth", L("軸の太さ × 1.2", "Axis thickness x 1.2")))),
         !col && group(L("そのほかのオプション", "Additional options"), b.chk("legend", L("凡例を表示", "Show legend"), true)));
     };
     draw();

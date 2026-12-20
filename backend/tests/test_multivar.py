@@ -1056,6 +1056,3 @@ def test_arrow_thickness_can_be_set():
     assert thick[0][0] == 3 and thick[0][1] == pytest.approx(10 * 3 / base[0][0])  # the head grows with the line
     assert thin[0] == (0.5, 10)  # a thinner arrow keeps the usual head
     assert base[0][0] == pytest.approx(0.8 * 1.2) and widths(axisWidth=2)[0] == (pytest.approx(2.4), 10)  # as before: follows the axis thickness
-    # arrowHeadSize sets the head by itself, whatever the thickness
-    assert widths(arrowHeadSize=20)[0] == (base[0][0], 20)
-    assert widths(arrowWidth=3, arrowHeadSize=6)[0] == (3, 6)

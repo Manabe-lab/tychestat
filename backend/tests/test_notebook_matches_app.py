@@ -30,32 +30,9 @@ CASES += [
                                  "values": [[[str(v)]] for v in (1.2, 1.9, 3.2, 3.8, 5.1, 6.3, 6.8, 8.4, 8.9, 10.2)]}, "options": opt}
     for opt in ({}, {"method": "cubic"}, {"method": "akima"})
 ]
-# comparison of two nonlinear models, cumulative incidence with competing risks (the data of tests/test_batch_d.py)
-CASES += json.loads((pathlib.Path(__file__).parent / "data" / "notebook_cases_d.json").read_text(encoding="utf-8"))
-from test_regmeta import NB_CASES as _REGMETA_CASES  # noqa: E402 - robust / negative binomial / ordinal regression, partial correlation, meta-analysis
-
-CASES += _REGMETA_CASES
 
 # share of the app's numbers (0-1) the notebook reproduces, per analysis, measured 2026-12-07 and rounded down
 FLOOR = json.loads((pathlib.Path(__file__).parent / "data" / "notebook_coverage.json").read_text(encoding="utf-8"))
-# equivalence tests, estimation plot and Bayes factors: cases and floors in files of their own (plain text)
-CASES += [json.loads(line) for line in (DATA.parent / "notebook_cases_estimation.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
-FLOOR.update(json.loads((DATA.parent / "notebook_coverage_estimation.json").read_text(encoding="utf-8")))
-
-# agreement (ICC, kappa) and sample size / power: the cases and floors of tests/test_agreement_power.py
-import test_agreement_power as _agreement  # noqa: E402
-
-CASES += [{"kind": k, "table": t, "options": o} for k, t, o in _agreement.CASES]
-FLOOR.update({"icc": 1.0, "cohen_kappa": 1.0, "fleiss_kappa": 1.0, "power": 0.95})
-
-# Bayesian mixed-effects model: optional libraries (cases with few draws, so that they run in seconds)
-from statbench import bayesmixed as _bayes  # noqa: E402
-
-BAYES = {"bayes_nested", "bayes_rm"}
-if _bayes.available():
-    CASES += json.loads((DATA.parent / "notebook_cases_bayes.json").read_text(encoding="utf-8"))
-    FLOOR.update({k: 0.95 for k in BAYES})
-OPTIONAL = set() if _bayes.available() else BAYES
 
 _reports = {}
 
@@ -69,8 +46,8 @@ def _report(i):
 
 def test_every_analysis_has_notebook_code_and_a_case():
     assert set(server.ANALYSES) == set(nbcode.GENERATORS)
-    assert set(nbcode.GENERATORS) - OPTIONAL == {c["kind"] for c in CASES}
-    assert set(FLOOR) == set(nbcode.GENERATORS) - OPTIONAL
+    assert set(nbcode.GENERATORS) == {c["kind"] for c in CASES}
+    assert set(FLOOR) == set(nbcode.GENERATORS)
 
 
 @pytest.mark.parametrize("i", range(len(CASES)), ids=lambda i: f"{CASES[i]['kind']}-{i}")
@@ -84,7 +61,7 @@ def test_notebook_reproduces_the_p_values(i):
     assert not rep.p_missing, "P values of the app the notebook does not compute:\n" + "\n".join(map(str, rep.p_missing)) + f"\n--- code ---\n{rep.code}"
 
 
-@pytest.mark.parametrize("kind", sorted(set(nbcode.GENERATORS) - OPTIONAL))
+@pytest.mark.parametrize("kind", sorted(nbcode.GENERATORS))
 def test_share_of_reproduced_numbers_does_not_fall(kind):
     reps = [_report(i) for i, c in enumerate(CASES) if c["kind"] == kind]
     reps = [r for r in reps if not r.app_error and not r.nb_error]

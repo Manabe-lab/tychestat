@@ -17,9 +17,6 @@ MODULE = {
     "rm_one_way": "repeated", "rm_two_way": "repeated",
     "multiple_t": "rowwise", "beta_regression": "rowwise", "cox_regression": "multivar", "pca": "multivar", "poisson_regression": "multivar", "hierarchical_clustering": "multivar", "kmeans_clustering": "multivar", "multifactor_anova": "multivar", "two_group_mv": "multivar", "survival_mv": "multivar", "nonlinear_mv": "multivar",
 }
-MODULE["robust_regression"] = "regmeta"  # its fitted lines are drawn on the graph of an XY table
-
-MODULE["nonlinear_compare"] = "xycompare"  # the graph of the data shows both fitted curves
 
 
 def show(result: dict):
@@ -105,14 +102,6 @@ def build(project: dict, app_version: str) -> dict:
             cells.append(_code(f"t{n}_entered = pd.DataFrame({recs!r}, columns={[key if key == 'x' else 'row', 'column', 'mean', 'SD', 'SEM', 'N']!r})\nt{n}_entered"))
         cells.append(_code(nbcode.data_cell(f"t{n}", t)))
     for n, a in analyses.values():
-        if a.get("kind") in nbcode.nbcode_agreement.NO_TABLE and a.get("tableId") not in tabs:  # sample size and power: no data table
-            cells.append(_md(tr(f"## 解析 {n}: {a.get('name', '')}", f"## Analysis {n}: {a.get('name', '')}")))
-            try:
-                cells.append(_code(nbcode.GENERATORS[a["kind"]]("", {}, a.get("options") or {})))
-            except Exception as e:
-                cells.append(_md(tr(f"この解析のコードは書き出せませんでした({type(e).__name__}: {e})。",
-                                    f"The code for this analysis could not be written ({type(e).__name__}: {e}).")))
-            continue
         if a.get("tableId") not in tabs or a.get("kind") not in nbcode.GENERATORS:
             continue
         tn, t = tabs[a["tableId"]]
@@ -141,8 +130,7 @@ def build(project: dict, app_version: str) -> dict:
             "解析の再現には、この節は不要です。",
             "## Graphs (only this section needs TycheStat)\n\nRedraws the figures exactly as the app does. Run it in TycheStat's Python environment "
             "(one that can import `backend/`). It is not needed to reproduce the analyses.")))
-        cells.append(_code("import json\nfrom statbench import column, grouped, lang, multivar, plots, regmeta, repeated, rowwise, tables, xy\n"
-                           "from statbench import xycompare\n"
+        cells.append(_code("import json\nfrom statbench import column, grouped, lang, multivar, plots, repeated, rowwise, tables, xy\n"
                            "from statbench.notebook import show_graph\n\n"
                            f"lang.set({lang.current()!r})"))
         for i, g in enumerate(graphs):

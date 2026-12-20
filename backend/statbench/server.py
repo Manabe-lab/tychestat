@@ -17,8 +17,6 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import multivar
-from . import cuminc, xycompare
-from . import regmeta
 from . import colmore, column, contingency, correlation, derive, summary, grouped, importer, notebook, plots, prismfile, rbridge, repeated, nested, rowwise, survival, xy, xymore
 from .lang import LangMiddleware, tr
 from .result import clean
@@ -33,7 +31,6 @@ ANALYSES = {
     "one_way": column.one_way,
     "linear_regression": xy.linear_regression,
     "nonlinear": xy.nonlinear,
-    "nonlinear_compare": xycompare.nonlinear_compare,
     "two_way_anova": grouped.two_way_anova,
     "rm_one_way": repeated.rm_one_way,
     "rm_two_way": repeated.rm_two_way,
@@ -43,7 +40,6 @@ ANALYSES = {
     "fraction_of_total": contingency.fraction_of_total,
     "goodness_of_fit": contingency.goodness_of_fit,
     "survival": survival.survival,
-    "cumulative_incidence": cuminc.cumulative_incidence,
     "one_sample": colmore.one_sample,
     "frequency": colmore.frequency,
     "roc": colmore.roc,
@@ -71,27 +67,6 @@ ANALYSES = {
     "interpolate": xymore.interpolate_curve,
     "row_means": xymore.row_means,
 }
-from . import estimation  # noqa: E402
-ANALYSES["equivalence_test"] = estimation.equivalence_test
-ANALYSES["estimation_plot"] = estimation.estimation_plot
-
-# agreement between raters, and sample size / power (which uses no data table)
-from . import agreement, power as power_analysis  # noqa: E402
-
-ANALYSES.update({"icc": agreement.icc, "cohen_kappa": agreement.cohen_kappa, "fleiss_kappa": agreement.fleiss_kappa, "power": power_analysis.power})
-
-ANALYSES.update({
-    "robust_regression": regmeta.robust_regression,
-    "negbin_regression": regmeta.negbin_regression,
-    "ordinal_regression": regmeta.ordinal_regression,
-    "partial_correlation": regmeta.partial_correlation,
-    "meta_analysis": regmeta.meta_analysis,
-})
-
-# Bayesian mixed-effects model (optional libraries: bambi, pymc, nutpie, arviz)
-from . import bayesmixed  # noqa: E402
-
-ANALYSES.update({"bayes_nested": bayesmixed.bayes_nested, "bayes_rm": bayesmixed.bayes_rm})
 
 app = FastAPI(title="TycheStat")
 app.add_middleware(LangMiddleware)
@@ -277,20 +252,6 @@ def import_prism(req: ImportReq):
         return _error(e)
     except Exception as e:
         return _error(RuntimeError(tr(f"Prism のファイルを読めませんでした: {type(e).__name__}: {e}", f"The Prism file could not be read: {type(e).__name__}: {e}")), 500)
-
-
-class MethodsReq(BaseModel):
-    items: list = []
-
-
-@app.post("/api/methods")
-def methods_paragraph(req: MethodsReq):
-    """A "Statistical analysis" paragraph written from results the browser already holds (nothing is computed)."""
-    from . import methods_text
-    try:
-        return clean(methods_text.paragraph(req.items, __version__))
-    except Exception as e:
-        return _error(RuntimeError(tr(f"文章を作れませんでした: {type(e).__name__}: {e}", f"The paragraph could not be written: {type(e).__name__}: {e}")), 500)
 
 
 @app.post("/api/notebook")

@@ -6,8 +6,6 @@ import { L } from "./i18n.js";
 import { h, put, S, status, select, sheetOf, usedDatasets, dialog } from "./core.js";
 import { createTable, SAMPLES } from "./table.js";
 import { startAnalysis } from "./analyze.js";
-import { startFree } from "./analyze.js";
-import { CARDS_REGMETA, FIG_REGMETA } from "./guide_regmeta.js";
 
 // ---------------------------------------------------------------- thumbnails (points + mean, as a scatter dot plot)
 const W = 150, H = 96, X0 = 18, Y0 = 84;
@@ -45,8 +43,6 @@ const FIG = {
   ba: () => svg(`<line class="ax" stroke-dasharray="3 3" x1="${X0}" y1="22" x2="${W - 6}" y2="22"/><line class="l2" stroke-width="1.4" x1="${X0}" y1="48" x2="${W - 6}" y2="48"/><line class="ax" stroke-dasharray="3 3" x1="${X0}" y1="74" x2="${W - 6}" y2="74"/>` + [[30, 44], [46, 54], [60, 40], [76, 50], [90, 58], [104, 38], [120, 46], [134, 52]].map(([x, y]) => `<circle class="b1" cx="${x}" cy="${y}" r="2.4"/>`).join("")),
   clusters: () => svg(dots([[30, 20], [38, 28], [44, 18], [34, 30]]) + dots([[90, 60], [98, 66], [104, 58], [94, 70]], "b2") + dots([[110, 22], [120, 28], [126, 18]], "b3")),
 };
-
-Object.assign(FIG, FIG_REGMETA(svg, Y0));
 
 // ---------------------------------------------------------------- example data made for the guide
 const colTable = (name, groups, rows) => ({ name, groups, values: rows.map((r) => r.map((v) => (v == null ? [] : [v]))) });
@@ -100,15 +96,6 @@ const QUESTIONS = () => [
 // tags: missing = any, list = any of them. rank: name and preset used when the data are scores.
 // t: table type; entry: analysis; preset: options set in its dialog; ex: example data.
 const ADD = "add";
-// example data for the agreement cards (ICC: the ratings of Shrout & Fleiss 1979, Table 2)
-const EX_AGREE = {
-  icc: () => colTable(L("4 人の評価者による評点", "Ratings by four judges"), [L("評価者 1", "Judge 1"), L("評価者 2", "Judge 2"), L("評価者 3", "Judge 3"), L("評価者 4", "Judge 4")],
-    [[9, 2, 5, 8], [6, 1, 3, 2], [8, 4, 6, 8], [7, 1, 2, 6], [10, 5, 6, 9], [6, 2, 4, 7]]),
-  kappa: () => ({ name: L("2 人の評価者の判定", "Ratings of two raters"), groups: [L("評価者 2: 軽度", "Rater 2: mild"), L("評価者 2: 中等度", "Rater 2: moderate"), L("評価者 2: 重度", "Rater 2: severe")],
-    rowLabels: [L("評価者 1: 軽度", "Rater 1: mild"), L("評価者 1: 中等度", "Rater 1: moderate"), L("評価者 1: 重度", "Rater 1: severe")], values: [[[20], [5], [1]], [[3], [15], [4]], [[2], [2], [10]]] }),
-  fleiss: () => colTable(L("3 人の評価者の分類(コード)", "Categories given by three raters (codes)"), [L("評価者 1", "Rater 1"), L("評価者 2", "Rater 2"), L("評価者 3", "Rater 3")],
-    [[1, 1, 1], [2, 2, 3], [3, 3, 3], [1, 2, 1], [2, 2, 2], [3, 1, 3], [1, 1, 2], [2, 2, 2], [3, 3, 3], [1, 1, 1]]),
-};
 const CARDS = () => [
   { id: "onesample", fig: "one", tags: { aim: "diff", dtype: ["cont", "ord"], unit: "ind", factors: "1", groups: "1" }, t: "column", entry: "onesample", preset: { mu: 100 }, ex: EX.onesample,
     rank: { name: L("Wilcoxon の符号順位検定", "Wilcoxon signed rank test"), preset: { mu: 100, test: "wilcoxon" } },
@@ -119,28 +106,6 @@ const CARDS = () => [
     report: L("平均と理論値の差、その 95% 信頼区間、P 値", "The difference from the theoretical value, its 95% CI, the P value"),
     steps: [L("1 列に値を縦に入れる", "Enter the values in one column"), L("比べる理論値を入れる", "Enter the hypothetical value")],
     alt: [L("点数・段階なら Wilcoxon の符号順位検定", "Scores: Wilcoxon signed rank test")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
-  { id: "tost", fig: "two", tags: { aim: "diff", dtype: "cont", unit: ["ind", "paired"], factors: "1", groups: ["1", "2"] }, t: "column", entry: "tost", preset: { design: "unpaired", low: -5, upp: 5 },
-    ex: () => colTable(L("2 つの測定法の比較", "Two methods compared"), [L("従来法", "Reference"), L("新法", "New method")], [[98.2, 99.1], [101.5, 100.2], [99.8, 101.9], [102.3, 98.7], [97.6, 100.8], [100.9, 102.4], [99.1, 99.5], [101.2, 101.1]]),
-    sit: L("2 群に「差がない(同等)」ことを示したい", "Showing that two groups do not differ (equivalence)"), name: L("同等性の検定 (TOST)", "Equivalence test (TOST)"),
-    desc: L("差が、あらかじめ決めた範囲(同等とみなす範囲)の中にあるかを検定します。", "Tests whether the difference lies inside bounds chosen beforehand (the range that counts as equivalent)."),
-    table: L("列の表(Column)", "Column table"), path: L("列の解析 → 同等性の検定 (TOST)", "Column analyses → Equivalence test (TOST)"),
-    assume: [L("同等とみなす範囲はデータを見る前に決める(データと同じ単位)", "The equivalence bounds are chosen before seeing the data (in the units of the data)"), L("値の分布がおおむね正規分布", "Values roughly Gaussian"),
-      L("t 検定で P が大きいことは「差がない」ことの証明にならない", "A large P value of a t test does not show that there is no difference")],
-    report: L("差、同等性の範囲、2 つの片側検定の P 値、90% 信頼区間(alpha = 0.05 のとき)", "The difference, the equivalence bounds, the P values of the two one-sided tests, the 90% CI (for alpha = 0.05)"),
-    steps: [L("2 列に各群の値を入れる(対応ありなら同じ行が対)", "Enter each group in its own column (paired data: one pair per row)"), L("同等性の下限と上限を入れる", "Enter the lower and upper equivalence bounds"), L("対応なし / 対応あり / 1 標本を選ぶ", "Choose unpaired, paired or one sample")],
-    alt: [L("帰無仮説をどれだけ支持するかを数値で見るなら、t 検定のオプションの Bayes 因子", "To quantify the support for the null hypothesis: the Bayes factor option of the t tests"),
-      L("Bayes 因子は文章と証拠の強さの呼び名つきで表示され、事前分布の幅を変えた頑健性のグラフも作れる", "The Bayes factor is shown with a sentence and a label for the strength of evidence; a robustness plot over prior widths is available")], src: ADD,
-    ev: L("🟢 Schuirmann (1987) の 2 つの片側検定。statsmodels の ttost_ind / ttost_paired で計算し、R の TOSTER と照合", "🟢 The two one-sided tests of Schuirmann (1987); computed by statsmodels' ttost_ind / ttost_paired and checked against TOSTER in R") },
-  { id: "estimation", fig: "many", tags: { aim: "diff", dtype: "cont", unit: "ind", factors: "1", groups: ["2", "3"] }, t: "column", entry: "estimation", preset: {}, ex: sample("column", 2),
-    sit: L("差の大きさとその確からしさを図で示したい", "Showing how big the differences are, and how certain"), name: L("推定プロット", "Estimation plot"),
-    desc: L("各群の値と、対照の群との平均の差(ブートストラップ信頼区間つき)を 1 枚の図にします。", "One graph with the values of every group and the difference of each mean from the control group, with a bootstrap confidence interval."),
-    table: L("列の表(Column)", "Column table"), path: L("列の解析 → 推定プロット", "Column analyses → Estimation plot"),
-    assume: [L("1 点 = 1 個体(群は対応なし)", "One point = one subject (unpaired groups)"), L("信頼区間は比較ごと(多重比較の補正なし)", "Each interval is for its own comparison (no correction for multiple comparisons)"),
-      L("各群の値が少ない(5 未満など)とブートストラップの区間は信頼しにくい", "With few values per group (say under 5) bootstrap intervals are unreliable")],
-    report: L("平均の差とその 95% 信頼区間(BCa ブートストラップ、リサンプリングの回数)", "The differences between means and their 95% CI (BCa bootstrap, number of resamples)"),
-    steps: [L("各群の値を 1 列ずつ入れる", "Enter each group in its own column"), L("対照の群を選ぶ", "Choose the control group")],
-    alt: [L("P 値が必要なら t 検定や一元配置分散分析(2 群の t 検定にも推定プロットのオプションがある)", "For P values: t tests or one-way ANOVA (the two-group t tests also offer an estimation plot)")], src: ADD,
-    ev: L("🟢 Ho ら (2019) の推定グラフ。区間は scipy.stats.bootstrap の BCa 法 (Efron 1987)", "🟢 Estimation graphics of Ho et al. (2019); intervals by the BCa method (Efron 1987) of scipy.stats.bootstrap") },
   { id: "two", fig: "two", tags: { aim: "diff", dtype: ["cont", "ord"], unit: "ind", factors: "1", groups: "2" }, t: "column", entry: "ttests", preset: { design: "unpaired", gaussian: true, test: "equal" }, ex: sample("column", 0),
     rank: { name: L("Mann-Whitney 検定", "Mann-Whitney test"), preset: { design: "unpaired", gaussian: false, test: "mw" } },
     sit: L("別々の個体の 2 群", "Two groups of different subjects"), name: L("対応のない t 検定", "Unpaired t test"),
@@ -149,8 +114,7 @@ const CARDS = () => [
     assume: [L("1 点 = 1 個体で、互いに独立", "One point = one subject, independent"), L("各群の値の分布がおおむね正規分布", "Values in each group roughly Gaussian"), L("SD が群でほぼ同じ(Student の t 検定。既定)", "Similar SDs (Student's t test, the default)")],
     report: L("平均の差、その 95% 信頼区間、P 値", "The difference between means, its 95% CI, the P value"),
     steps: [L("群ごとに 1 列ずつ値を入れる", "One column per group"), L("t 検定 → 対応なし を選ぶ", "Choose t tests → Unpaired")],
-    alt: [L("「差がない」ことをどれだけ支持するかを見るなら、オプションの Bayes 因子(TycheStat の追加)", "To see how much the data support \"no difference\": the Bayes factor option (a TycheStat addition)"),
-      L("SD が群で違いうるなら、F 検定の結果で切り替えず、最初から Welch の t 検定", "If the SDs may differ: Welch's t test, chosen in advance (not from an F test)"),
+    alt: [L("SD が群で違いうるなら、F 検定の結果で切り替えず、最初から Welch の t 検定", "If the SDs may differ: Welch's t test, chosen in advance (not from an F test)"),
       L("右に裾を引く値(濃度など)は lognormal の t 検定", "Right-skewed values (concentrations): lognormal t test"),
       L("Mann-Whitney は平均の差の検定ではありません(順位の分布のずれを見ます)", "Mann-Whitney does not test a difference between means (it compares rank distributions)")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
   { id: "paired", fig: "paired", tags: { aim: "diff", dtype: ["cont", "ord"], unit: "paired", factors: "1", groups: "2" }, t: "column", entry: "ttests", preset: { design: "paired", gaussian: true, test: "paired" }, ex: sample("column", 1),
@@ -161,7 +125,7 @@ const CARDS = () => [
     assume: [L("組どうしは互いに独立", "Pairs are independent"), L("差の分布がおおむね正規分布", "Differences roughly Gaussian")],
     report: L("差の平均、その 95% 信頼区間、P 値", "The mean difference, its 95% CI, the P value"),
     steps: [L("「前」「後」の 2 列。同じ個体は同じ行に", "Two columns, before and after; one subject per row"), L("グラフは「前後を線で結ぶ」がおすすめ", "Graph: before-after lines")],
-    alt: [L("変化が比で一定なら ratio paired t 検定", "Changes proportional: ratio paired t test"), L("点数・段階なら Wilcoxon の対応のある検定", "Scores: Wilcoxon matched-pairs test"), L("「差がない」ことをどれだけ支持するかを見るなら、オプションの Bayes 因子(TycheStat の追加)", "To see how much the data support \"no difference\": the Bayes factor option (a TycheStat addition)")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
+    alt: [L("変化が比で一定なら ratio paired t 検定", "Changes proportional: ratio paired t test"), L("点数・段階なら Wilcoxon の対応のある検定", "Scores: Wilcoxon matched-pairs test")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
   { id: "oneway", fig: "many", tags: { aim: "diff", dtype: ["cont", "ord"], unit: "ind", factors: "1", groups: "3" }, t: "column", entry: "oneway", preset: { matched: false, gaussian: true }, ex: sample("column", 2),
     rank: { name: L("Kruskal-Wallis 検定 + Dunn", "Kruskal-Wallis test + Dunn"), preset: { matched: false, gaussian: false } },
     sit: L("別々の個体の 3 群以上", "Three or more groups of different subjects"), name: L("一元配置分散分析", "One-way ANOVA"),
@@ -203,19 +167,7 @@ const CARDS = () => [
     assume: [L("個体どうしは独立", "Subjects are independent"), L("個体内の値は測定の繰り返し", "Values within a subject are replicates")],
     report: L("群の平均の差と 95% 信頼区間、P 値、個体間のばらつきの割合", "The difference with its 95% CI, the P value, the share of variation between subjects"),
     steps: [L("列 = 群、副列 = 個体、各セル = その個体の測定値", "Columns = groups, subcolumns = subjects, cells = that subject's values")],
-    alt: [L("欠けた値がなく各個体の測定数が同じなら、個体ごとに平均してから t 検定でも同じ結果", "Balanced data: averaging per subject then a t test gives the same result"),
-      L("グラフの種類を SuperPlot にすると、反復ごとに色分けして個々の値と反復の平均を重ねて描ける", "Graph type SuperPlot: every value and the mean of each replicate, coloured by replicate")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
-  { id: "bayesnested", fig: "nested", tags: { aim: "diff", dtype: "cont", unit: "nested", groups: ["2", "3"] }, t: "nested", entry: "bayesnested", preset: {}, ex: sample("nested", 0),
-    sit: L("1 匹から複数の細胞・視野を測り、差の大きさを確率で述べたい", "Several cells or fields per animal, and the size of the difference stated as a probability"), name: L("Bayes の混合効果モデル", "Bayesian mixed-effects model"),
-    desc: L("個体を変量効果として、群の平均の差の事後分布(中央値、区間、差が正である確率)を推定します。", "With subjects as random effects, estimates the posterior of the difference between group means (median, interval, probability that it is positive)."),
-    table: L("入れ子の表(副列 = 個体)", "Nested table (subcolumns = subjects)"), path: L("入れ子の解析 → Bayes の混合効果モデル", "Nested analyses → Bayesian mixed-effects model"),
-    assume: [L("個体どうしは独立", "Subjects are independent"), L("個体内の値は測定の繰り返し", "Values within a subject are replicates"), L("残差と個体の効果は正規分布", "Residuals and subject effects are normally distributed")],
-    report: L("事後分布の中央値と 95% 区間(種類を明記)、差が正である事後確率、事前分布、感度分析、収束の診断(発散の数、R-hat、ESS)", "Posterior median and 95% interval (state its kind), posterior probability that the difference is positive, the priors, the sensitivity analysis, and the convergence diagnostics (divergences, R-hat, ESS)"),
-    steps: [L("列 = 群、副列 = 個体、各セル = その個体の測定値", "Columns = groups, subcolumns = subjects, cells = that subject's values"), L("計算に 10〜30 秒かかる", "The calculation takes 10 to 30 seconds")],
-    alt: [L("P 値で検定するなら入れ子の t 検定 / 入れ子の一元配置分散分析", "For a test with a P value: nested t test / nested one-way ANOVA"),
-      L("個体の数が少ないと、区間の幅は個体間の SD の事前分布に左右される(感度分析の表で確かめる)", "With few subjects the width of the interval depends on the prior of the SD among subjects (see the sensitivity table)"),
-      L("同じ個体を複数の条件で測った列の表には、列の表の解析の「Bayes の混合効果モデル(反復測定)」", "For a Column table with the same subjects in several conditions: Bayesian mixed-effects model (repeated measures) among the Column analyses")],
-    ev: L("🟢 Bambi (Capretto ら 2022)、報告の指針は Kruschke 2021", "🟢 Bambi (Capretto et al. 2022); reporting guideline: Kruschke 2021") },
+    alt: [L("欠けた値がなく各個体の測定数が同じなら、個体ごとに平均してから t 検定でも同じ結果", "Balanced data: averaging per subject then a t test gives the same result")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
   { id: "multi", fig: "multi", tags: { aim: "diff", dtype: ["cont", "pct"], unit: "ind", factors: "1", groups: "2" }, t: "grouped", entry: "multt", preset: {}, ex: EX.multi,
     sit: L("多数の項目(遺伝子・細胞集団)それぞれで 2 群", "Two groups compared on many items (genes, populations)"), name: L("行ごとの t 検定", "Multiple t tests (one per row)"),
     desc: L("項目ごとに 2 群を比べ、多重性を FDR で調整します。", "Two groups per item; multiplicity handled by FDR."),
@@ -223,8 +175,7 @@ const CARDS = () => [
     assume: [L("1 点 = 1 個体", "One point = one subject"), L("判定は FDR(既定)または Holm-Šidák", "Decide by FDR (default) or Holm-Šidák")],
     report: L("項目ごとの差、P 値、q 値(FDR)", "The difference, P value and q value (FDR) per item"),
     steps: [L("行 = 項目、列 = 2 群、副列 = 個体", "Rows = items, columns = two groups, subcolumns = subjects"), L("割合なら logit 変換も選べる(TycheStat の追加)", "Percentages: logit transform available (TycheStat addition)")],
-    alt: [L("対応のある t 検定、Mann-Whitney なども行ごとに選べる", "Paired t, Mann-Whitney etc. per row"),
-      L("結果はボルケーノプロット(差と −log10 P)にもできる", "The results can also be drawn as a volcano plot (difference against -log10 P)")], ev: L("🟢 Prism Statistics Guide。logit 変換は TycheStat で追加", "🟢 Prism Statistics Guide; the logit transform is a TycheStat addition") },
+    alt: [L("対応のある t 検定、Mann-Whitney なども行ごとに選べる", "Paired t, Mann-Whitney etc. per row")], ev: L("🟢 Prism Statistics Guide。logit 変換は TycheStat で追加", "🟢 Prism Statistics Guide; the logit transform is a TycheStat addition") },
   { id: "facs", fig: "facs", tags: { aim: "diff", dtype: "pct", unit: "ind", groups: ["2", "3"] }, t: "grouped", entry: "fraction", preset: {}, ex: EX.facs,
     sit: L("個体ごとの % を群で比べる(FACS など)", "Percentages per subject compared between groups (FACS)"), name: L("合計に対する割合 → Beta 回帰", "Fraction of total, then beta regression"),
     desc: L("個体ごとの構成比を作り、集団ごとに群を比べます。", "Makes each subject's composition, then compares groups per population."),
@@ -262,8 +213,7 @@ const CARDS = () => [
     table: L("全体に対する割合の表(Parts of whole)", "Parts of whole table"), path: L("観測分布と期待分布の比較", "Compare observed distribution with expected"),
     assume: [L("個数を入れる(% ではない)", "Enter counts, not percentages")], report: L("観測と期待の個数、P 値", "Observed and expected counts, P value"),
     steps: [L("分類ごとの数を入れる", "Enter the count per category"), L("期待の比(例: 9:3:3:1 → 56.25, 18.75, 18.75, 6.25 %)を入れる", "Enter the expected ratio (9:3:3:1 → 56.25, 18.75, 18.75, 6.25 %)")],
-    alt: [L("2 分類なら二項検定(正確検定)", "Two categories: binomial test (exact)"),
-      L("2 分類の二項検定には Bayes 因子のオプションがある(TycheStat の追加)", "The binomial test with two categories has a Bayes factor option (a TycheStat addition)")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
+    alt: [L("2 分類なら二項検定(正確検定)", "Two categories: binomial test (exact)")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
   { id: "surv", fig: "surv", tags: { aim: "surv" }, t: "survival", entry: "survival", preset: {}, ex: sample("survival", 0),
     sit: L("イベントまでの時間を群で比べる", "Time to an event compared between groups"), name: L("Kaplan-Meier と log-rank 検定", "Kaplan-Meier, log-rank test"),
     desc: L("打ち切りを含めて生存曲線を描き、群を比べます。", "Survival curves with censoring, compared between groups."),
@@ -272,14 +222,6 @@ const CARDS = () => [
     report: L("生存期間の中央値と 95% 信頼区間、ハザード比と 95% 信頼区間、P 値", "Median survival with 95% CI, hazard ratio with 95% CI, P value"),
     steps: [L("X = 時間、Y = 1(イベント)/ 0(打ち切り)、列 = 群", "X = time, Y = 1 (event) / 0 (censored), columns = groups"), L("3 群以上なら組ごとの log-rank 検定", "Three or more groups: pairwise log-rank tests")],
     alt: [L("早い時期の差を重く見るなら Gehan-Breslow-Wilcoxon", "Weight early differences: Gehan-Breslow-Wilcoxon")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
-  { id: "cuminc", fig: "surv", tags: { aim: "surv" }, t: "survival", entry: "cuminc", preset: {}, ex: sample("survival", 1),
-    sit: L("イベントが数種類ある(再発と、再発前の死亡など)", "Several kinds of event (relapse, death before relapse...)"), name: L("累積発生率(競合リスク)", "Cumulative incidence (competing risks)"),
-    desc: L("ほかの種類のイベントを競合リスクとして、種類ごとの発生率の曲線を描きます。", "The incidence curve of each kind of event, with the other kinds as competing risks."),
-    table: L("生存の表(Y = 0 / 1 / 2 …)", "Survival table (Y = 0 / 1 / 2 ...)"), path: L("生存時間の解析 → 累積発生率(競合リスク)", "Survival analyses → Cumulative incidence (competing risks)"),
-    assume: [L("打ち切りはイベントと無関係に起きる", "Censoring unrelated to the events"), L("1 人につき最初に起きたイベントだけを数える", "Only the first event of each subject counts")],
-    report: L("時点ごとの各イベントの累積発生率と 95% 信頼区間", "The cumulative incidence of each event at chosen times, with 95% CIs"),
-    steps: [L("X = 時間、Y = 0(打ち切り)/ 1, 2, …(イベントの種類)、列 = 群", "X = time, Y = 0 (censored) / 1, 2, ... (kind of event), columns = groups"), L("群の間の検定(Gray の検定)はありません", "No test between groups (Gray's test) is available")],
-    alt: [L("ほかの種類を打ち切りとして Kaplan-Meier を使うと、発生率を大きく見積もります", "Kaplan-Meier with the other kinds censored overestimates the incidence")], ev: L("🟢 Kalbfleisch & Prentice 2002、scikit-survival の文書", "🟢 Kalbfleisch & Prentice 2002; scikit-survival documentation") },
   { id: "cox", fig: "surv", tags: { aim: "surv" }, t: "multiple", entry: "cox", preset: { time: 0, event: 1, x: [2, 3] }, ex: EX.cox,
     sit: L("年齢などをそろえて生存を比べる", "Survival adjusted for covariates (age...)"), name: L("Cox 比例ハザード回帰", "Cox proportional hazards regression"),
     desc: L("複数の変数の効果をハザード比で推定します。", "Hazard ratios for several variables at once."),
@@ -292,8 +234,7 @@ const CARDS = () => [
     desc: L("直線的な関係の強さを r で示します。", "The strength of a linear relationship (r)."),
     table: L("XY の表", "XY table"), path: L("XY の解析 → 相関", "XY analyses → Correlation"),
     assume: [L("1 点 = 1 個体", "One point = one subject"), L("X と Y が直線的な関係", "A linear relationship")], report: L("r と 95% 信頼区間、P 値", "r with 95% CI, P value"),
-    steps: [L("X に一方、Y に他方", "One measurement as X, the other as Y")], alt: [L("単調だが直線でない、または点数なら Spearman", "Monotonic but not linear, or scores: Spearman"), L("一方から他方を予測するなら回帰", "To predict one from the other: regression"),
-      L("相関がないことをどれだけ支持するかを見るなら、Pearson 相関のオプションの Bayes 因子(TycheStat の追加)", "To see how much the data support \"no correlation\": the Bayes factor option of the Pearson correlation (a TycheStat addition)")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
+    steps: [L("X に一方、Y に他方", "One measurement as X, the other as Y")], alt: [L("単調だが直線でない、または点数なら Spearman", "Monotonic but not linear, or scores: Spearman"), L("一方から他方を予測するなら回帰", "To predict one from the other: regression")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
   { id: "reg", fig: "reg", tags: { aim: "rel" }, t: "xy", entry: "linreg", preset: {}, ex: sample("xy", 1),
     sit: L("一方から他方を予測する", "Predict one from the other"), name: L("線形回帰", "Linear regression"),
     desc: L("X から Y を予測する直線と、その傾きを推定します。", "The line predicting Y from X and its slope."),
@@ -307,14 +248,6 @@ const CARDS = () => [
     assume: [L("X は log(濃度)", "X is log(concentration)"), L("モデルの形がデータに合っている", "The model fits the data")], report: L("EC50 と 95% 信頼区間、Hill slope", "EC50 with 95% CI, Hill slope"),
     steps: [L("X = log(濃度)、Y = 反応", "X = log(concentration), Y = response"), L("あてはめがおかしいときは「初期値」タブで値を入れる", "If the fit looks wrong, enter initial values")],
     alt: [L("残差のグラフで当てはまりを確認", "Check the residual graphs")], ev: L("🟢 Prism Curve Fitting Guide", "🟢 Prism Curve Fitting Guide") },
-  { id: "modelcmp", fig: "dose", tags: { aim: "rel" }, t: "xy", entry: "nonlin", preset: { model: "logdose4", compare: true, model2: "logdose4", fixed2: { HillSlope: 1 } }, ex: sample("xy", 0),
-    sit: L("2 つのモデルのどちらがデータに合うか", "Which of two models fits the data better?"), name: L("非線形回帰: 2 つのモデルの比較", "Nonlinear regression: comparing two models"),
-    desc: L("2 つの曲線をあてはめ、AIC・BIC と(入れ子なら)F 検定で比べます。", "Fits two curves and compares them by AIC, BIC and (when nested) the F test."),
-    table: L("XY の表(副列 = 反復)", "XY table (subcolumns = replicates)"), path: L("XY の解析 → 非線形回帰 → 「比較」タブ", "XY analyses → Nonlinear regression → Compare tab"),
-    assume: [L("両方のモデルを同じデータにあてはめる", "Both models are fitted to the same data"), L("F 検定は入れ子のモデル(一方がもう一方のパラメータを固定したもの)でだけ有効", "The F test is valid only for nested models (one is the other with parameters held constant)")],
-    report: L("各モデルの AIC / BIC とその差、入れ子なら F と P 値、選んだモデル", "AIC / BIC of each model and their difference; F and P when nested; the model chosen"),
-    steps: [L("「モデル」「制約」でモデル 1、「比較」でモデル 2 を決める", "Model 1 in the Model and Constrain tabs, model 2 in the Compare tab"), L("例: 4 パラメータと、HillSlope = 1 に固定した 3 パラメータ", "Example: four parameters against three (HillSlope held at 1)")],
-    alt: [L("AICc(小標本の補正)は lmfit にないため示しません", "AICc (small-sample correction) is not shown: lmfit does not provide it")], ev: L("🟢 lmfit の文書、Bates & Watts 1988", "🟢 lmfit documentation; Bates & Watts 1988") },
   { id: "mlr", fig: "reg", tags: { aim: "rel" }, t: "multiple", entry: "mlr", preset: { y: 0, x: [1, 2] }, ex: sample("multiple", 0),
     sit: L("複数の変数で 1 つの値を予測する", "Predict one value from several variables"), name: L("重回帰", "Multiple linear regression"),
     desc: L("ほかの変数をそろえたうえで、各変数の効果を推定します。", "The effect of each variable, adjusted for the others."),
@@ -354,44 +287,6 @@ const CARDS = () => [
     assume: [L("変数の単位が違うなら標準化(既定)", "Different units: standardize (default)"), L("主成分の数は平行分析で選ぶ(既定)", "Number of components by parallel analysis (default)")],
     report: L("各主成分の寄与率、負荷量、スコアのプロット", "Variance explained, loadings, score plot"), steps: [L("列 = 変数、行 = 個体", "Columns = variables, rows = subjects")],
     alt: [L("似た個体・変数のグループ分けには階層クラスタリング / k-means", "Grouping similar subjects or variables: hierarchical clustering / k-means")], ev: L("🟢 Prism Statistics Guide", "🟢 Prism Statistics Guide") },
-  { id: "icc", fig: "rm", tags: { aim: "agree" }, t: "column", entry: "icc", preset: {}, ex: EX_AGREE.icc,
-    sit: L("評価者どうし・繰り返し測定で値が一致するか(連続量・点数)", "Do raters or repeated measurements agree (measurements, scores)?"), name: L("級内相関係数 (ICC)", "Intraclass correlation (ICC)"),
-    desc: L("全体のばらつきのうち、個体の違いによる割合。6 つの型をすべて示します。", "The share of the total variation that is due to differences between subjects; all six forms."),
-    table: L("列の表(1 行 = 1 個体、1 列 = 1 評価者)", "Column table (one row per subject, one column per rater)"), path: L("列の解析 → 級内相関係数 (ICC)", "Column analyses → Intraclass correlation (ICC)"),
-    assume: [L("どの型を報告するかは、評価者の選び方(無作為か固定か)と、絶対一致か一貫性かで決める", "Which form to report depends on how raters were chosen (random or fixed) and on absolute agreement vs. consistency"),
-      L("全員が同じ評価者に評価されていないなら ICC(1,1)", "ICC(1,1) when subjects are not all rated by the same raters"), L("欠損のある個体は除かれる(リストワイズ)", "Subjects with a missing value are left out (listwise)")],
-    report: L("使った型(例: ICC(2,1))、ICC と 95% 信頼区間、個体と評価者の数", "The form used (e.g. ICC(2,1)), the ICC with its 95% CI, numbers of subjects and raters"),
-    steps: [L("1 行に 1 個体、1 列に 1 人の評価者(または 1 回の測定)の値", "One subject per row, one rater (or measurement) per column")],
-    alt: [L("2 つの測定法の系統的なずれを見るなら Bland-Altman", "A systematic difference between two methods: Bland-Altman"), L("カテゴリの判定なら Cohen / Fleiss の κ", "Categories: Cohen's or Fleiss' kappa")],
-    ev: L("🟢 Shrout & Fleiss (1979) の数値例を再現。型の名前は McGraw & Wong (1996)", "🟢 Reproduces the worked example of Shrout & Fleiss (1979); form names after McGraw & Wong (1996)") },
-  { id: "kappa", fig: "mcnemar", tags: { aim: "agree" }, t: "contingency", entry: "kappa", preset: {}, ex: EX_AGREE.kappa,
-    sit: L("2 人の評価者のカテゴリの判定が一致するか", "Do two raters agree on categories?"), name: L("Cohen の κ", "Cohen's kappa"),
-    desc: L("偶然に一致する分を除いた一致の度合い。順序のあるカテゴリには重みつきの κ。", "Agreement beyond what chance gives; weighted kappa for ordered categories."),
-    table: L("分割表(行 = 評価者 1、列 = 評価者 2)", "Contingency table (rows = rater 1, columns = rater 2)"), path: L("分割表の解析 → Cohen の κ", "Contingency analyses → Cohen's kappa"),
-    assume: [L("同じ対象を 2 人が独立に判定", "The same subjects rated independently by both raters"), L("行と列のカテゴリは同じ順", "Same categories, in the same order, in rows and columns"),
-      L("κ はカテゴリの頻度の偏りに左右される", "Kappa depends on how unevenly the categories are used")],
-    report: L("κ(重みの種類)、95% 信頼区間、対象の数", "Kappa (with the kind of weights), its 95% CI, number of subjects"),
-    steps: [L("各セルに、その判定の組み合わせになった対象の数", "Each cell: the number of subjects with that pair of ratings")],
-    alt: [L("評価者が 3 人以上なら Fleiss の κ", "Three or more raters: Fleiss' kappa"), L("対応のある 2 値の割合の差を検定するなら McNemar 検定", "Testing a difference between paired proportions: McNemar's test")],
-    ev: L("🟢 Cohen (1960, 1968)、Fleiss, Cohen & Everitt (1969)。R の irr / vcd と一致", "🟢 Cohen (1960, 1968); Fleiss, Cohen & Everitt (1969). Agrees with R (irr, vcd)") },
-  { id: "fleiss", fig: "contingency", tags: { aim: "agree" }, t: "column", entry: "fleiss", preset: {}, ex: EX_AGREE.fleiss,
-    sit: L("3 人以上の評価者のカテゴリの判定が一致するか", "Do three or more raters agree on categories?"), name: L("Fleiss の κ", "Fleiss' kappa"),
-    desc: L("複数の評価者の、偶然を除いた一致の度合い。", "Agreement of several raters beyond chance."),
-    table: L("列の表(1 行 = 1 対象、1 列 = 1 評価者、値 = カテゴリのコード)", "Column table (one row per subject, one column per rater, values = category codes)"), path: L("列の解析 → Fleiss の κ", "Column analyses → Fleiss' kappa"),
-    assume: [L("カテゴリは名義尺度として扱う(順序は使わない)", "Categories are nominal (their order is not used)"), L("どの対象も同じ数の判定を受けている", "Every subject has the same number of ratings")],
-    report: L("κ、対象・評価者・カテゴリの数", "Kappa, numbers of subjects, raters and categories"), steps: [L("カテゴリを数値のコードで入力(文字なら多変量の表)", "Enter the categories as numeric codes (text: use a Multiple variables table)")],
-    alt: [L("評価者が 2 人なら Cohen の κ", "Two raters: Cohen's kappa"), L("連続量・点数なら ICC", "Measurements or scores: ICC")],
-    ev: L("🟢 Fleiss (1971)。R の irr::kappam.fleiss と一致(statsmodels は κ の値のみ)", "🟢 Fleiss (1971). Agrees with irr::kappam.fleiss in R (statsmodels gives kappa only)") },
-  { id: "power", fig: "dose", tags: { aim: "plan" }, t: null, free: true, entry: "power", preset: {}, ex: null,
-    sit: L("実験の前に、必要な例数や検出力を見積もる", "Before the experiment: how many subjects, how much power?"), name: L("サンプルサイズと検出力", "Sample size and power"),
-    desc: L("効果量・例数・有意水準・検出力のうち 3 つを決めると、残りの 1 つを求めます。", "Fix three of effect size, sample size, alpha and power; the fourth is solved for."),
-    table: L("データ表は不要", "No data table"), path: L("ツールバーの「検出力」", "\"Power\" on the toolbar"),
-    assume: [L("効果量は、過去のデータや、意味のある最小の差から決める(得られた結果から逆算しない)", "Take the effect size from earlier data or the smallest difference that matters, not from the result at hand"),
-      L("t 検定は等分散を仮定した検定の検出力", "For t tests: the power of the test that assumes equal variances")],
-    report: L("検定、効果量とその根拠、α、検出力、求めた例数、使ったソフト", "Test, effect size and where it came from, alpha, power, the resulting sample size, the software"),
-    steps: [L("検定を選ぶ", "Choose the test"), L("求める値を選び、残りを入力する", "Choose what to solve for and enter the rest")],
-    alt: [], ev: L("🟢 Cohen (1988)。R の pwr と一致", "🟢 Cohen (1988). Agrees with pwr in R") },
-  ...CARDS_REGMETA(),
 ];
 
 // ---------------------------------------------------------------- the dialog
@@ -400,7 +295,6 @@ const entryOf = (c, st) => (typeof c.entry === "function" ? c.entry(st) : c.entr
 
 export function guideDialog() {
   const Q = QUESTIONS();
-  Q[0].opts.push(["plan", L("実験の計画(必要な例数・検出力)", "Planning: sample size and power")]);
   const C = CARDS();
   const st = { aim: null, dtype: null, unit: null, factors: null, groups: null, sel: null };
   const fits = (c) => Q.every((q) => {
@@ -416,14 +310,12 @@ export function guideDialog() {
 
   const openExample = (c) => {
     d.close();
-    if (c.free) return startFree(entryOf(c, st), presetOf(c)); // no data table
     const t = createTable(c.t, c.ex());
     select("table", t.id);
     startAnalysis(t, entryOf(c, st), presetOf(c));
   };
   const goTo = (c) => {
     d.close();
-    if (c.free) return startFree(entryOf(c, st), presetOf(c)); // no data table
     const cur = currentTable();
     if (cur && cur.type === c.t && usedDatasets(cur).length) { startAnalysis(cur, entryOf(c, st), presetOf(c)); return; }
     const t = createTable(c.t, {});

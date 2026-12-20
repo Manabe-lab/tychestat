@@ -36,14 +36,11 @@ REFS = {
     "woolf": "Woolf B (1955) On estimating the relation between blood group and disease. Ann Hum Genet 19:251-253.",
     "cornfield": "Cornfield J (1956) A statistical problem arising from retrospective studies. Proc Third Berkeley Symp Math Stat Prob 4:135-148.",
     "wilson": "Wilson EB (1927) Probable inference, the law of succession, and statistical inference. J Am Stat Assoc 22:209-212.",
-    "jeffreys": "Brown LD, Cai TT, DasGupta A (2001) Interval estimation for a binomial proportion. Stat Sci 16:101-133.",
     "clopper": "Clopper CJ, Pearson ES (1934) The use of confidence or fiducial limits illustrated in the case of the binomial. Biometrika 26:404-413.",
     "binomial": "Conover WJ (1999) Practical Nonparametric Statistics, 3rd ed. Wiley, New York (binomial test).",
 }
 
 PROP_CI = {"wilson": ("wilson", "Wilson"), "clopper": ("beta", "Clopper-Pearson")}
-PROP_CI["jeffreys"] = ("jeffreys", "Jeffreys")  # the equal-tailed interval of the Beta(k + 1/2, n - k + 1/2) posterior
-PROP_REF = {"wilson": "wilson", "beta": "clopper", "jeffreys": "jeffreys"}  # statsmodels method -> reference
 RR_CI = {"koopman": ("score", "Koopman asymptotic score"), "katz": ("log", "Katz (log)")}
 OR_CI = {"woolf": "Woolf (logit)", "exact": "conditional exact (Cornfield)"}
 
@@ -271,7 +268,7 @@ def contingency(table: dict, opt: dict) -> dict:
                                 f"Sensitivity and specificity treat row 1 ({r1}) as diseased and column 1 ({o1}) as a positive test. CIs: {plabel} method"
                                 f"{' (the Wilson/Brown method differs from Wilson only for very small n)' if pm == 'wilson' else ''}."))
                 methods.append(f"statsmodels.stats.proportion.proportion_confint(method='{pm}') — {lib('statsmodels')}")
-                keys.append(PROP_REF[pm])
+                keys.append("wilson" if pm == "wilson" else "clopper")
         sections.append(section(tr("効果の大きさ", "Effect size"), cols, er))
         if {"rr", "diff"} & effects:
             notes.append(tr(f"危険度(リスク)は各行で「{o1}」の割合です。", f"The risk in each row is the fraction in column '{o1}'."))
@@ -328,7 +325,7 @@ def fraction_of_total(table: dict, opt: dict) -> dict:
     elif opt.get("ci", True):
         notes.append(tr("整数でない値があるため、信頼区間は計算していません。", "Some values are not whole numbers, so no CIs were computed."))
     return {"title": tr("合計に対する割合", "Fraction of total"), "sections": sections, "notes": notes, "methods": methods,
-            "references": _refs(PROP_REF[pm]) if want_ci else [], "unit": unit}
+            "references": _refs("wilson" if pm == "wilson" else "clopper") if want_ci else [], "unit": unit}
 
 
 def count_frame(table: dict) -> tuple[np.ndarray, list[str], list[str]]:
@@ -434,9 +431,5 @@ def goodness_of_fit(table: dict, opt: dict) -> dict:
     data_rows = [[rn, int(o), float(e), float(o - e)] for rn, o, e in zip(rnames, obs, exp_n)]
     sections = [section(tr("観測値と期待値の比較", "Compare observed distribution with expected"), [item, val], rows),
                 section(tr("データ", "Data"), ["", tr("観測値", "Observed #"), tr("期待値", "Expected #"), tr("観測 − 期待", "Observed - expected")], data_rows)]
-    out = {"title": tr(f"観測分布と期待分布の比較: {cnames[col]}", f"Observed vs. expected: {cnames[col]}"), "sections": sections, "notes": notes,
-           "methods": methods, "references": _refs(*keys)}
-    if opt.get("bayes") and k == 2 and test == "binomial":  # Bayes factor of the binomial test: an added section, no other number changes
-        from . import estimation
-        estimation.binomial_bayes(out, int(obs[0]), n, float(exp_n[0] / n), rnames[0], opt)
-    return out
+    return {"title": tr(f"観測分布と期待分布の比較: {cnames[col]}", f"Observed vs. expected: {cnames[col]}"), "sections": sections, "notes": notes,
+            "methods": methods, "references": _refs(*keys)}

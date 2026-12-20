@@ -572,10 +572,6 @@ def two_group(table: dict, opt: dict) -> dict:
            "comparisons": [{"a": a, "b": b, "p": float(raw_p) if test == "ks" else shown_p if test == "mann_whitney" else pval(raw_p)}]}
     if test in ("unpaired_t", "welch_t", "paired_t"):
         out["graph"] = _estimation_graph(table, data, names, test, conf)
-    if opt.get("bayes") and test.endswith("_t"):  # Bayes factor of the t test: an added section, no other number changes
-        from . import estimation
-        n_pairs = len(px) if test in ("paired_t", "ratio_paired_t") else None
-        estimation.ttest_bayes(out, test, r.statistic, n_pairs or len(x), n_pairs or len(y), opt)
     return out
 
 

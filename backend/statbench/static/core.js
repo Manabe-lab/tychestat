@@ -123,7 +123,7 @@ export function lastUsedRow(t) {
 /** Names used for the data sets: the column title, or "Group A" when it is blank. */
 export function groupNames(t) {
   const seen = {};
-  return (t.groups || []).map((g, i) => {
+  return t.groups.map((g, i) => {
     let name = (g || "").trim() || L(`群 ${letter(i)}`, `Group ${letter(i)}`);
     seen[name] = (seen[name] || 0) + 1;
     if (seen[name] > 1) name = `${name} (${letter(i)})`;
@@ -148,7 +148,7 @@ export function payload(t, datasets) {
 /** Indices of the data sets (columns) that hold at least one value. */
 export function usedDatasets(t) {
   const out = [];
-  (t.groups || []).forEach((_, j) => { if ((t.values || []).some((row) => (row[j] || []).some((v) => v !== "" && v != null))) out.push(j); });
+  t.groups.forEach((_, j) => { if (t.values.some((row) => (row[j] || []).some((v) => v !== "" && v != null))) out.push(j); });
   return out;
 }
 /** Keep one empty data set at the right end to type into (as a spreadsheet does). */

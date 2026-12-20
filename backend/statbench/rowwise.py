@@ -204,21 +204,9 @@ def _multiple_other(df, units, label, a, b, test, decision, level, opt):
                tr("多重比較の補正なし", "no correction for multiple comparisons")]
     ref = {"holm-sidak": ["holm", "sidak"], "sidak": ["sidak"], "none": [], "fdr_tsbky": ["bky"], "fdr_bh": ["bh"], "fdr_by": ["by"]}[decision]
     title = tr("行ごとの検定", "Multiple tests") if test in ("mw", "ks", "wilcoxon") else tr("行ごとの t 検定", "Multiple t tests")
-    return _with_volcano({"title": title, "sections": [section(name, cols_h, table_rows), info, s2],
-                          "notes": notes, "methods": methods, "references": refs(*ref),
-                          "comparisons": [{"row": r[0], "a": a, "b": b, "p": p} for r, p in zip(table_rows, adj) if p is not None]},
-                         table_rows, flags, opt, a, b, test == "ratio", False, decision, level)
-
-
-def _with_volcano(out: dict, table_rows: list, flags: list, opt: dict, a: str, b: str, ratio: bool, logit: bool, decision: str, level: float) -> dict:
-    """The result with its volcano plot (a graph of the numbers already in the table; see estimation.volcano_graph)."""
-    from . import estimation
-    graph, notes = estimation.volcano_graph(table_rows, flags, opt, a, b, ratio, logit, decision.startswith("fdr_"), DECISIONS[decision] is not None, level)
-    if graph:
-        out["graph"] = graph
-        if opt.get("volcano"):
-            out["notes"] = [*out["notes"], *notes]
-    return out
+    return {"title": title, "sections": [section(name, cols_h, table_rows), info, s2],
+            "notes": notes, "methods": methods, "references": refs(*ref),
+            "comparisons": [{"row": r[0], "a": a, "b": b, "p": p} for r, p in zip(table_rows, adj) if p is not None]}
 
 
 def multiple_t(table: dict, opt: dict) -> dict:
@@ -346,10 +334,9 @@ def multiple_t(table: dict, opt: dict) -> dict:
     ref += {"holm-sidak": ["holm", "sidak"], "sidak": ["sidak"], "none": [], "fdr_tsbky": ["bky"], "fdr_bh": ["bh"], "fdr_by": ["by"]}[decision]
     if transform == "logit":
         ref.append("logit")
-    return _with_volcano({"title": tr("行ごとの t 検定", "Multiple t tests"), "sections": [section(tr("t 検定", "t tests"), cols_h, table_rows), info, s2],
-                          "notes": notes, "methods": methods, "references": refs(*ref),
-                          "comparisons": [{"row": r[0], "a": a, "b": b, "p": p} for r, p in zip(table_rows, adj) if p is not None]},
-                         table_rows, flags, opt, a, b, transform == "log", transform == "logit", decision, level)
+    return {"title": tr("行ごとの t 検定", "Multiple t tests"), "sections": [section(tr("t 検定", "t tests"), cols_h, table_rows), info, s2],
+            "notes": notes, "methods": methods, "references": refs(*ref),
+            "comparisons": [{"row": r[0], "a": a, "b": b, "p": p} for r, p in zip(table_rows, adj) if p is not None]}
 
 
 def beta_regression(table: dict, opt: dict) -> dict:

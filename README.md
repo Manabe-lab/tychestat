@@ -13,6 +13,8 @@ Manual: [English](docs/manual/en/README.md), [日本語](docs/manual/README.md).
 
 Every analysis and graph of a project can be exported as a Jupyter notebook. Its code calls the statistics libraries (scipy, statsmodels, pingouin and others) directly, so the results can be re-run and checked without TycheStat.
 
+> **About this package (version 0.1.0).** This README describes the current source. The 0.1.0 package for Windows and macOS does not include the following: equivalence test (TOST), Bayes factors, estimation plot, volcano plot, ICC, kappa, power analysis, the draft of the Methods text, robust / negative binomial / ordinal regression, partial correlation, meta-analysis, model comparison, SuperPlot, cumulative incidence, and the Bayesian mixed-effects model.
+
 ## Start
 
 ```bash

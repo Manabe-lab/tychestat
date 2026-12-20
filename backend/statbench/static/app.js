@@ -9,7 +9,6 @@ import {
 import { renderTable, newTableDialog, formatTableDialog, toggleExclude, importDialog, exportLongCsv, undo, pasteFromClipboard } from "./table.js";
 import { guideDialog } from "./guide.js";
 import { renderResults, analyzeDialog, parametersDialog, dataSetsDialog, resolve, refreshNames } from "./analyze.js";
-import { startFree } from "./analyze.js";
 import { renderLayout, newLayoutDialog, exportLayout } from "./layout.js";
 import { renderGraph, newGraphDialog, changeGraphTypeDialog, formatGraphDialog, formatAxesDialog, pairwiseDialog, colorSchemeItems, exportGraph } from "./graph.js";
 
@@ -42,8 +41,6 @@ function renderToolbar() {
       tbtn(L("解析 (Analyze)", "Analyze"), () => analyzeDialog(t), L("データを解析する", "Analyze data"), { disabled: !t, class: "primary" }),
       tbtn(L("解析ガイド", "Advisor"), () => guideDialog(), L("実験の形から解析を選ぶ(Analysis Advisor)", "Choose an analysis from the shape of the experiment"))),
   ];
-  secs.push(tsec(L("計画", "Planning"),
-    tbtn(L("検出力", "Power"), () => startFree("power"), L("サンプルサイズと検出力を計算する(データ表は使いません)", "Sample size and power (no data table is needed)"))));
   if (kind === "table") {
     secs.push(tsec(L("元に戻す", "Undo"),
       tbtn("↶", () => undo(sheet, false), L("元に戻す (Ctrl+Z)", "Undo (Ctrl+Z)")),
@@ -59,7 +56,7 @@ function renderToolbar() {
   } else if (kind === "analysis") {
     secs.push(tsec(L("変更", "Change"),
       tbtn(L("解析パラメータ", "Analysis parameters"), () => parametersDialog(sheet), L("解析パラメータを変更する", "Change analysis parameters")),
-      tbtn(L("解析するデータ", "Data analyzed"), () => dataSetsDialog(sheet), L("解析するデータセットを変更する", "Change which data sets are analyzed"), { disabled: !tableOf(sheet.tableId) })));
+      tbtn(L("解析するデータ", "Data analyzed"), () => dataSetsDialog(sheet), L("解析するデータセットを変更する", "Change which data sets are analyzed"))));
   } else if (kind === "graph") {
     secs.push(tsec(L("変更", "Change"),
       tbtn(L("グラフの種類", "Graph Type"), () => changeGraphTypeDialog(sheet), L("グラフの種類を変更", "Change Graph Type")),
@@ -94,7 +91,6 @@ function newSheetItems() {
     [L("新しい情報シート...", "New Info..."), () => newInfo()],
     [L("新しい解析...", "New Analysis..."), () => analyzeDialog(t), !t],
     [L("解析ガイド...", "Analysis Advisor..."), () => guideDialog()],
-    [L("サンプルサイズと検出力...", "Sample size and power..."), () => startFree("power")],
     [L("既存データの新しいグラフ...", "New Graph of Existing Data..."), () => newGraphDialog(t), !t],
     [L("新しいレイアウト...", "New Layout..."), () => newLayoutDialog()],
   ];
@@ -369,9 +365,6 @@ async function exportNotebook() {
       tables: p.tables.map((t) => ({ id: t.id, name: t.name, ...payload(t) })),
       analyses: p.analyses.map((a) => {
         const t = tableOf(a.tableId);
-        if (!t) { // an analysis without a data table (sample size and power)
-          try { const r = resolve(a, t); return { id: a.id, name: a.name, tableId: null, kind: r.kind, options: r.options, datasets_in_table: null }; } catch (e) { return null; }
-        }
         try {
           const r = resolve(a, t);
           const used = usedDatasets(t);

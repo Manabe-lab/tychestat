@@ -137,10 +137,6 @@ export const SAMPLES = {
     [L("2 群の生存曲線", "Two survival curves"), { name: L("生存のデータ", "Survival data"), groups: ["Control", "Treated"], xTitle: L("日数", "Days"),
       rowLabels: [5, 8, 8, 12, 15, 20, 22, 30, 31, 40, 9, 14, 18, 25, 33, 36, 41, 45, 50, 60],
       values: [1, 1, 0, 1, 0, 1, 1, 0, 1, 1].map((v) => [[v], [""]]).concat([1, 0, 1, 1, 0, 1, 0, 1, 1, 0].map((v) => [[""], [v]])) }],
-    // competing risks: 0 = censored, 1 = relapse, 2 = death without relapse (for the cumulative incidence analysis)
-    [L("競合リスク(累積発生率)", "Competing risks (cumulative incidence)"), { name: L("再発と死亡(競合リスク)", "Relapse and death (competing risks)"), groups: [L("対照", "Control"), L("処置", "Treated")], xTitle: L("月数", "Months"),
-      rowLabels: [2, 3, 5, 6, 8, 9, 11, 12, 14, 15, 18, 20, 4, 6, 7, 10, 12, 13, 16, 17, 19, 22, 24, 24],
-      values: [1, 2, 1, 1, 0, 2, 1, 1, 2, 0, 1, 0].map((v) => [[v], [""]]).concat([2, 1, 0, 2, 1, 0, 2, 1, 0, 2, 0, 0].map((v) => [[""], [v]])) }],
   ],
   multiple: [
     [L("重回帰(体重を身長と年齢から)", "Multiple regression (weight from height and age)"), { name: L("多変量のデータ", "Multiple variable data"), groups: [L("体重", "Weight"), L("身長", "Height"), L("年齢", "Age"), L("喫煙", "Smoker")],

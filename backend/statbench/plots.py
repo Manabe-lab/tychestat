@@ -269,53 +269,6 @@ def _rotate_labels(ax, st: Style, labels):
     ax._statbench_auto_labels = st.opt("xRotate") is None  # without an angle of the user's own, _fit_labels turns the names if they overlap
 
 
-def _fit_forest(fig, axes: list) -> None:
-    """Forest plots in a narrow place (a layout with several columns, or a small width of the graph): the names of the studies and the
-    values at the right are made smaller, down to 4 pt, until the plot itself has about 40% of the width; of the numbers at the minor ticks
-    of a log axis, only those that do not run into each other are kept. Nothing changes where the plot has 30% of the width or more."""
-    todo = [ax for ax in axes if getattr(ax, "_statbench_forest", None) is not None]
-    if not todo:
-        return
-    changed = []
-    for _ in range(2):  # the second time with the widths of the new layout, in case the first step was not enough
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")  # "axes sizes collapsed": the case that is repaired here
-            fig.draw_without_rendering()
-        again = False
-        for ax in todo:
-            names = [t for t in ax.get_yticklabels() if t.get_text()]
-            texts = names + ax._statbench_forest
-            width = ax.get_figure(root=False).bbox.width
-            need = max((t.get_window_extent().width for t in names), default=0.0) + max((t.get_window_extent().width for t in ax._statbench_forest), default=0.0)
-            # the width the plot gets: as laid out, or (where the layout gave up, the texts being wider than the place) what is left beside the texts; can be negative
-            have = min(ax.bbox.width, width - need - 20 * fig.dpi / 72)
-            if not texts or need <= 0 or have >= 0.3 * width or min(t.get_fontsize() for t in texts) <= 4.0:
-                continue
-            for t in texts:
-                t.set_fontsize(max(4.0, t.get_fontsize() * max(0.0, need - (0.4 * width - have)) / need))
-            again = True
-            if ax not in changed:
-                changed.append(ax)
-        if not again:
-            break
-    if not changed:
-        return
-    for keep in ((2, 5), (3,), ()):  # fewer and fewer numbers at the minor ticks of the log axis, until none touch
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            fig.draw_without_rendering()
-        crowded = []
-        for ax in changed:
-            boxes = sorted((t.get_window_extent() for t in ax.get_xticklabels(which="both") if t.get_text() and t.get_visible()), key=lambda b: b.x0)
-            if ax.get_xscale() == "log" and any(a.x1 + 2 > b.x0 for a, b in zip(boxes, boxes[1:])):
-                ax.xaxis.set_minor_formatter(ticker.FuncFormatter(
-                    lambda x, pos, keep=keep: f"{x:.15g}" if x > 0 and round(x / 10 ** np.floor(np.log10(x))) in keep and 1e-4 < x < 1e6 else ""))
-                crowded.append(ax)
-        changed = crowded
-        if not changed:
-            break
-
-
 def _fit_labels(fig, axes: list) -> None:
     """Names of the categories on the X axis that would run into each other are slanted (45 degrees), or upright when even slanted ones
     would touch. Names that fit, and graphs with an angle set by the user (0 included), are left as they are."""
@@ -565,8 +518,7 @@ def _draw_xy(ax, table: dict, st: Style):
     if df.empty or not names:
         raise TableError(tr("表示するデータがありません。X 列に数値が入っているか確認してください。", "There are no data to plot. Check that the X column holds numbers."))
     err = st.s("error", "sd")
-    curves = {c.get("group"): c for c in (st.spec.get("curves") or []) if not c.get("alt")}
-    alt_curves = [c for c in (st.spec.get("curves") or []) if c.get("alt")]  # a second curve per data set (comparison of two models)
+    curves = {c.get("group"): c for c in (st.spec.get("curves") or [])}
     size = st.n("markerSize", 5.5, 0.5, 30)
     edge = st.n("markerEdge", 0.8, 0, 5)
     lw = st.n("lineWidth", 1.4, 0.1, 8)
@@ -595,24 +547,18 @@ def _draw_xy(ax, table: dict, st: Style):
             if st.b("showPoints"):
                 ax.scatter(d["x"], d["value"], s=(size * 0.55) ** 2, color=c, alpha=0.45, zorder=2, linewidth=0)
         if g in curves:
-            ax.plot(curves[g]["x"], curves[g]["y"], color=c, lw=lw, ls=ls, zorder=2, label=curves[g].get("label"))
+            ax.plot(curves[g]["x"], curves[g]["y"], color=c, lw=lw, ls=ls, zorder=2)
         elif st.b("connect"):
             ax.plot(xs, ys, color=c, lw=lw, ls=ls, zorder=2)
-        for a in alt_curves:
-            if a.get("group") == g:
-                ax.plot(a["x"], a["y"], color=c, lw=lw, ls=a.get("line") or "--", zorder=2, label=a.get("label"))
     if st.b("xLog"):
         ax.set_xscale("log")
     if st.b("yLog"):
         ax.set_yscale("log")
-    return None, {}, len(names) > 1 or bool(alt_curves)
+    return None, {}, len(names) > 1
 
 
 def _draw_nested(ax, table: dict, st: Style):
     """Nested data: each subcolumn's values side by side within its column, with the column mean."""
-    if st.s("style") == "superplot":  # values coloured by biological replicate, replicate means, mean and error of those means
-        from .superplot import draw as draw_superplot
-        return draw_superplot(ax, table, st)
     from .nested import nested_long
     d = nested_long(table)
     names = st.visible([g for g in map(str, table.get("groups", [])) if (d["trt"] == g).any()])
@@ -792,18 +738,6 @@ def _draw_grouped_entered(ax, table: dict, st: Style):
     return br, tops, True
 
 
-class _PlainLog(ticker.LogFormatterMathtext):
-    """Labels of a log axis as ordinary numbers (0.3, 1, 3, 10) instead of powers of ten; which ticks get a label is matplotlib's own choice."""
-    def __call__(self, x, pos=None):
-        label = super().__call__(x, pos)
-        return f"{x:.15g}" if label and 1e-4 < x < 1e6 else label
-
-
-def _plain_log(axis) -> None:
-    axis.set_major_formatter(_PlainLog())
-    axis.set_minor_formatter(_PlainLog(minor_thresholds=(1, 0.4)))
-
-
 def _axis_ticks(axis, st: Style, prefix: str, log: bool):
     step, minor, dec = st.opt(prefix + "Step"), st.opt(prefix + "Minor"), st.opt(prefix + "Decimals")
     if not log:
@@ -867,8 +801,6 @@ def _finish_axes(ax, st: Style, kind: str, bracket_top, want_legend: bool):
         rot = st.n("xRotate", 0, -90, 90)
         if rot:
             ax.tick_params(axis="x", labelrotation=rot)
-    if st.b("yLog") and spec.get("logPlain"):  # graphs whose values are read as ordinary numbers (Bayes factors)
-        _plain_log(ax.yaxis)
     _axis_ticks(ax.yaxis, st, "y", st.b("yLog"))
 
     if st.b("gridY"):
@@ -891,7 +823,6 @@ def _finish_axes(ax, st: Style, kind: str, bracket_top, want_legend: bool):
     own_colour = own_colour if matplotlib.colors.is_color_like(own_colour) else ""
     arrow_lw = st.n("arrowWidth", aw * 1.2, 0.1, 20)  # the user's thickness (pt); without one, as before
     arrow_head = 10 * max(1.0, arrow_lw / (aw * 1.2))  # 10 = matplotlib's default head; a thicker arrow gets a head in proportion
-    arrow_head = st.n("arrowHeadSize", arrow_head, 1, 200)  # the user's head size (matplotlib's mutation_scale; 10 = the usual head)
     for a in spec.get("arrows") or []:
         a = {**a, "color": own_colour or a.get("color", "#c0392b")}
         ax.annotate("", xy=(a["x"], a["y"]), xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=a["color"], lw=arrow_lw, mutation_scale=arrow_head), zorder=4)
@@ -917,30 +848,12 @@ def _finish_axes(ax, st: Style, kind: str, bracket_top, want_legend: bool):
                 ax.legend(handles, labels, loc=pos if pos in (
                     "upper right", "upper left", "lower right", "lower left", "best") else "best", **kw)
     if repel:  # last, when the axes have their final ranges: the labels are moved apart and joined to their points by thin lines
-        _repel_labels(ax, point_labels, lab_fs, arrow_texts, bool(spec.get("labelAvoidLines")))
+        _repel_labels(ax, point_labels, lab_fs, arrow_texts)
 
 
-def _line_points(ax) -> np.ndarray:
-    """Points along every drawn line (curves and reference lines) inside the axes, about 4 pt apart, in data coordinates."""
-    ax.figure.canvas.draw()  # the final size of the axes
-    box, step, out = ax.bbox, ax.figure.dpi * 4 / 72, []
-    for line in ax.get_lines():
-        if line.get_linestyle() in ("None", "none", "", " "):
-            continue
-        xy = line.get_transform().transform(np.asarray(line.get_xydata(), float))
-        for a, b in zip(xy[:-1], xy[1:]):
-            if np.isfinite(a).all() and np.isfinite(b).all():
-                out.append(a + (b - a) * np.linspace(0, 1, int(min(np.hypot(*(b - a)) / step, 400)) + 2)[:, None])
-    if not out:
-        return np.empty((0, 2))
-    pts = np.vstack(out)
-    pts = pts[(pts[:, 0] >= box.x0) & (pts[:, 0] <= box.x1) & (pts[:, 1] >= box.y0) & (pts[:, 1] <= box.y1)]
-    return ax.transData.inverted().transform(pts) if len(pts) else np.empty((0, 2))
-
-
-def _repel_labels(ax, point_labels: list, fontsize: float, fixed: list, avoid_lines: bool = False) -> None:
-    """Labels that do not overlap each other, the points or the fixed texts (the names at the biplot arrows), nor the drawn lines if asked for; adjustText.
-    A fixed number of iterations, not a time limit, so the same graph always comes out the same."""
+def _repel_labels(ax, point_labels: list, fontsize: float, fixed: list) -> None:
+    """Labels that do not overlap each other, the points or the fixed texts (the names at the biplot arrows); adjustText. A fixed number of iterations, not a
+    time limit, so the same graph always comes out the same."""
     try:
         from adjustText import adjust_text
     except ImportError:  # the library is missing: labels at their points, as without the option
@@ -950,19 +863,16 @@ def _repel_labels(ax, point_labels: list, fontsize: float, fixed: list, avoid_li
     texts = [ax.text(p["x"], p["y"], str(p.get("text", "")), fontsize=fontsize, zorder=5) for p in point_labels]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        more = _line_points(ax) if avoid_lines and len(texts) <= 20 else np.empty((0, 2))  # with many labels there is no room to keep clear of the lines, and it is slow
-        adjust_text(texts, x=[p["x"] for p in point_labels] + more[:, 0].tolist(), y=[p["y"] for p in point_labels] + more[:, 1].tolist(),
-                    target_x=[p["x"] for p in point_labels], target_y=[p["y"] for p in point_labels], objects=fixed or None, ax=ax, iter_lim=300,
+        adjust_text(texts, x=[p["x"] for p in point_labels], y=[p["y"] for p in point_labels], objects=fixed or None, ax=ax, iter_lim=300,
                     arrowprops=dict(arrowstyle="-", color="#555555", lw=0.5, shrinkA=1, shrinkB=3))
 
 
-def _graph_size(st: Style, table: dict) -> tuple[float, float]:
-    """Width and height of a graph in inches (its own setting, or the default for its kind; a forest plot grows with its number of studies)."""
-    kind = table.get("type", "column")
+def _graph_size(st: Style, kind: str) -> tuple[float, float]:
+    """Width and height of a graph in inches (its own setting, or the default for its kind)."""
     w_in = st.opt("widthMm") / 25.4 if st.opt("widthMm") else st.opt("width")
     h_in = st.opt("heightMm") / 25.4 if st.opt("heightMm") else st.opt("height")
     return (min(40, max(1, w_in or (4.2 if kind in ("xy", "survival", "parts") else 3.6 if kind == "column" else 4.8))),
-            min(40, max(1, h_in or (max(3.2, 0.9 + 0.24 * (len(table.get("studies") or []) + len(table.get("pooled") or []))) if kind == "forest" else 3.2))))
+            min(40, max(1, h_in or 3.2)))
 
 
 def mv_graph(table: dict, spec: dict) -> tuple[dict, dict]:
@@ -1029,8 +939,6 @@ def _draw_bubble(ax, table: dict, st: "Style") -> None:
         ax.figure.colorbar(sc, ax=ax, shrink=0.8, label=table.get("colorName") or "")
     else:
         ax.scatter(xs, ys, s=s, color=st.color("pts", 0), alpha=alpha, edgecolor="black", linewidth=0.4, zorder=3)
-    if table.get("line"):  # a fitted line through the points (robust regression)
-        ax.plot(table["line"]["x"], table["line"]["y"], color=st.s("lineColor", "black"), lw=st.n("lineWidth", 1.4, 0.1, 8), zorder=2)
     ax.set_xlabel(st.spec.get("xLabel") or table.get("xTitle") or "")
     ax.set_ylabel(st.spec.get("yLabel") or "")
     for side in ("top", "right"):
@@ -1095,71 +1003,19 @@ def _draw_survcurves(ax, table: dict, st: "Style") -> None:
     """Estimated survival curves from a Cox model, as staircases."""
     scale = 1 if st.s("survScale", "percent") == "fraction" else 100
     for j, c in enumerate(table.get("curves") or []):
-        # optional per curve: "color" (index into the colour scheme), "ls" (line pattern), "lo" / "hi" (confidence limits)
-        colour = st.color(c["name"], int(c["color"]) if c.get("color") is not None else j)
-        ax.step(c["t"], np.asarray(c["s"], float) * scale, where="post", color=colour, lw=st.n("lineWidth", 1.4, 0.1, 8), ls=c.get("ls") or "-", label=c["name"])
-        if st.s("survError", "none") == "ci" and c.get("lo") is not None and c.get("hi") is not None:
-            lo_, hi_, mid = (np.array([np.nan if v is None else v for v in c[k]], float) for k in ("lo", "hi", "s"))
-            ax.fill_between(c["t"], np.where(np.isfinite(lo_), lo_, mid) * scale, np.where(np.isfinite(hi_), hi_, mid) * scale, step="post", color=colour, alpha=0.18, linewidth=0, zorder=1)
+        ax.step(c["t"], np.asarray(c["s"], float) * scale, where="post", color=st.color(c["name"], j), lw=st.n("lineWidth", 1.4, 0.1, 8), label=c["name"])
     ax.set_ylim(0, 1.05 * scale)
     ax.set_xlim(left=0)
     ax.set_xlabel(st.spec.get("xLabel") or table.get("xTitle") or "")
-    y_titles = table.get("yTitles") or [tr("生存率 (%)", "Percent survival"), tr("生存率", "Fraction survival")]  # [as percents, as fractions]
-    ax.set_ylabel(st.spec.get("yLabel") or (y_titles[0] if scale == 100 else y_titles[1]))
+    ax.set_ylabel(st.spec.get("yLabel") or (tr("生存率 (%)", "Percent survival") if scale == 100 else tr("生存率", "Fraction survival")))
     for side in ("top", "right"):
         ax.spines[side].set_visible(False)
     if st.b("legend", True) and len(table.get("curves") or []) > 1:
         ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False)
 
 
-def _draw_forest(ax, table: dict, st: "Style") -> None:
-    """Forest plot of a meta-analysis: one line per study (estimate and confidence interval, the area of the square
-    in proportion to the study's weight), then the pooled estimates as diamonds that span their intervals."""
-    studies, pooled = table.get("studies") or [], table.get("pooled") or []
-    ratio = bool(table.get("ratio")) and st.b("forestExp", True)  # log ratios are shown as ratios on a log axis
-    f = (lambda v: float(np.exp(v))) if ratio else float
-    wkey = "w_fe" if st.s("forestWeights", "re") == "fe" else "w_re"
-    wts = np.array([s.get(wkey) or 0.0 for s in studies], float)
-    wmax = float(wts.max()) if len(wts) and wts.max() > 0 else 1.0
-    base = st.n("markerSize", 7, 0.5, 30)
-    lw = st.n("lineWidth", 1.2, 0.1, 8)
-    fs = st.n("fontSize", 10, 3, 40)
-    n = len(studies)
-    c = st.color("studies", 0)
-    ys, labels, texts = [], [], []
-    for i, s in enumerate(studies):
-        y = n + len(pooled) - i
-        ax.plot([f(s["lo"]), f(s["hi"])], [y, y], color=c, lw=lw, zorder=2, solid_capstyle="butt")
-        ax.scatter([f(s["eff"])], [y], s=max(base ** 2 * 4 * wts[i] / wmax, 4.0), marker="s", color=c, linewidth=0, zorder=3)
-        ys.append(y), labels.append(s["name"]), texts.append(s)
-    for j, s in enumerate(pooled):
-        y = len(pooled) - j - 0.25
-        cj = st.color(s["name"], j + 1)
-        ax.fill([f(s["lo"]), f(s["eff"]), f(s["hi"]), f(s["eff"])], [y, y + 0.3, y, y - 0.3], color=cj, zorder=3, linewidth=0)
-        ys.append(y), labels.append(s["name"]), texts.append(s)
-    ax.axvline(1.0 if ratio else 0.0, color="black", linewidth=st.n("axisWidth", 0.8, 0.1, 5), linestyle=(0, (4, 3)), zorder=1)
-    if st.b("forestLine", True) and pooled:  # a thin line at the last pooled estimate (random effects), through the studies
-        ax.axvline(f(pooled[-1]["eff"]), color=st.color(pooled[-1]["name"], len(pooled)), linewidth=0.6, linestyle=(0, (1, 2)), zorder=1)
-    if ratio:
-        ax.set_xscale("log")
-        _plain_log(ax.xaxis)
-    ax.set_yticks(ys, labels)
-    ax.set_ylim(0.2, n + len(pooled) + 0.7)
-    ax.tick_params(axis="y", length=0)
-    ax._statbench_forest = []  # the texts beside the plot; _fit_forest makes them smaller where the graph is narrow
-    if st.b("forestValues", True):  # estimate and interval as text, to the right of the plot
-        for y, s in zip(ys, texts):
-            ax._statbench_forest += [ax.annotate(f"{f(s['eff']):.2f} [{f(s['lo']):.2f}, {f(s['hi']):.2f}]", xy=(1.0, y), xycoords=("axes fraction", "data"), xytext=(6, 0), textcoords="offset points",
-                        fontsize=st.n("tickSize", fs, 3, 60) * 0.9, ha="left", va="center", annotation_clip=False)]
-    ax.set_xlabel(st.spec.get("xLabel") or table.get("xTitle") or "")
-    _finish_axes(ax, st, "xy", None, False)
-    ax.spines["left"].set_visible(st.s("frame", "open") == "box")
-
-
 def _draw_graph(ax, table: dict, st: Style) -> None:
     kind = table.get("type", "column")
-    if kind == "forest":
-        return _draw_forest(ax, table, st)
     if kind == "bubble":
         return _draw_bubble(ax, table, st)
     if kind == "survcurves":
@@ -1225,8 +1081,6 @@ def _estimation_axis(ax, st: "Style") -> None:
     """Estimation plot: the difference and its CI on a right axis whose 0 lies at the mean of
     the first group (so the difference lines up with the mean of the second)."""
     e = st.spec["estimation"]
-    if e.get("items"):  # several differences from one control group, each with its interval
-        return _estimation_axis_items(ax, st, e)
     diff, lo, hi, ref = float(e["diff"]), float(e["lo"]), float(e["hi"]), float(e["ref"])
     x = 2.0
     x0, _x1 = ax.get_xlim()
@@ -1250,36 +1104,6 @@ def _estimation_axis(ax, st: "Style") -> None:
     ticks = list(ax.get_xticks())
     labels = [t.get_text() for t in ax.get_xticklabels()]
     ax.set_xticks(ticks + [x], labels + [st.spec.get("estimationTick") or "Δ"])
-
-
-def _estimation_axis_items(ax, st: "Style", e: dict) -> None:
-    """Estimation plot with a control group: to the right of the groups, the difference of each group
-    from the control with its confidence interval, on a right axis whose 0 lies at the mean of the control."""
-    items, ref = e["items"], float(e["ref"])
-    ticks = list(ax.get_xticks())
-    labels = [t.get_text() for t in ax.get_xticklabels()]
-    xs = [len(ticks) + i for i in range(len(items))]
-    x0, _x1 = ax.get_xlim()
-    ax.set_xlim(x0, xs[-1] + 0.6)
-    ylo, yhi = ax.get_ylim()
-    ylo, yhi = min([ylo] + [ref + float(it["lo"]) for it in items]), max([yhi] + [ref + float(it["hi"]) for it in items])
-    pad = 0.04 * (yhi - ylo)
-    ax.set_ylim(ylo - pad, yhi + pad)
-    ax2 = ax.twinx()
-    ax2.set_ylim(ax.get_ylim()[0] - ref, ax.get_ylim()[1] - ref)
-    aw = st.n("axisWidth", 0.8, 0.1, 5)
-    for x, it in zip(xs, items):
-        d = float(it["diff"])
-        ax2.errorbar([x], [d], yerr=[[d - float(it["lo"])], [float(it["hi"]) - d]], fmt="o", color="black", markersize=st.n("markerSize", 5.5, 0.5, 30),
-                     elinewidth=st.n("errWidth", 0.9, 0.1, 6), capsize=st.n("capSize", 3, 0, 30), zorder=4)
-    ax2.axhline(0, color="#888888", linewidth=aw, linestyle=(0, (4, 3)), zorder=1)
-    ax.axvline(len(ticks) - 0.5, color="#bbbbbb", linewidth=aw * 0.8, linestyle=(0, (2, 3)), zorder=1)
-    for side in ("top", "left"):
-        ax2.spines[side].set_visible(False)
-    ax2.spines["right"].set_linewidth(aw)
-    fs = st.n("fontSize", 10, 3, 40)
-    ax2.set_ylabel(f"{e.get('label', '')} ({e.get('conf', '95%')} CI)", fontsize=st.n("yLabelSize", fs, 3, 60))
-    ax.set_xticks(ticks + xs, labels + [str(it.get("tick", "Δ")) for it in items])
 
 
 def _pie_legend(ax, st: Style, want: bool):
@@ -1346,7 +1170,7 @@ def render_layout(page: dict, items: list, fmt: str = "pdf", preview: bool = Fal
                     st_ = Style(it.get("spec") or {}, it["table"].get("type", "column"))
                     if page.get("fit", "keep") == "keep":
                         # the graph keeps its own size, centred in its place; never larger than the place
-                        gw, gh = _graph_size(st_, it["table"])
+                        gw, gh = _graph_size(st_, it["table"].get("type", "column"))
                         gw, gh = min(gw, cell_w - gap), min(gh, cell_h - gap)
                         px, py = max(0.0, (cell_w - gw) / 2), max(0.0, (cell_h - gh) / 2)
                         inner = sub.subfigures(3, 3, squeeze=False, wspace=0, hspace=0, width_ratios=[px or 1e-3, gw, px or 1e-3],
@@ -1364,7 +1188,6 @@ def render_layout(page: dict, items: list, fmt: str = "pdf", preview: bool = Fal
                     sub.patch.set_linewidth(1.0)
                     sub.text(0.5, 0.5, tr("(空き)\nダブルクリックでグラフを置く", "(empty)\ndouble-click to place a graph"), ha="center", va="center",
                              color="#9aa3b0", fontsize=10, transform=sub.transSubfigure)
-        _fit_forest(fig, drawn)
         _fit_labels(fig, drawn)
         buf = io.BytesIO()
         fig.savefig(buf, format=fmt, dpi=_num(page.get("dpi")) or 300)
@@ -1391,7 +1214,7 @@ def render_with_layout(table: dict, spec: dict, fmt: str = "svg") -> tuple[bytes
     kind = table.get("type", "column")
     st = Style(spec, kind)
     fontsize = st.n("fontSize", 10, 3, 40)
-    width, height = _graph_size(st, table)  # size in mm; `width` / `height` (inches) are still read from older projects
+    width, height = _graph_size(st, kind)  # size in mm; `width` / `height` (inches) are still read from older projects
     rc = {
         "font.family": _font_stack(st.s("fontFamily")), "font.size": fontsize,
         "svg.fonttype": "none", "pdf.fonttype": 42, "axes.unicode_minus": False,
@@ -1401,7 +1224,6 @@ def render_with_layout(table: dict, spec: dict, fmt: str = "svg") -> tuple[bytes
         fig = Figure(figsize=(width, height + extra), layout="constrained")
         ax = fig.add_subplot()
         _draw_graph(ax, table, st)
-        _fit_forest(fig, [ax])
         _fit_labels(fig, [ax])
         buf = io.BytesIO()
         fig.savefig(buf, format=fmt, dpi=st.n("dpi", 300, 50, 1200),

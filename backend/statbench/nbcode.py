@@ -891,7 +891,7 @@ def contingency(var: str, table: dict, opt: dict) -> str:
             else:
                 lines += ["t22 = Table2x2(m + 0.5 if (m == 0).any() else m)", f'print("odds ratio =", t22.oddsratio, t22.oddsratio_confint(alpha={alpha}))']
         if "diag" in eff:
-            pm = {"wilson": "wilson", "jeffreys": "jeffreys"}.get(opt.get("prop_ci", "wilson"), "beta")
+            pm = "wilson" if opt.get("prop_ci", "wilson") == "wilson" else "beta"
             lines += [f'for name, k, n in [("sensitivity", a, a + b), ("specificity", d, c + d), ("PPV", a, a + c), ("NPV", d, b + d)]:',
                       f'    print(name, k / n, proportion_confint(k, n, alpha={alpha}, method="{pm}"))']
     return "\n".join(lines)
@@ -905,7 +905,7 @@ def table_zero(table: dict):
 def fraction_of_total(var: str, table: dict, opt: dict) -> str:
     by = opt.get("divide", "column")
     scale = 100 if opt.get("display", "fraction") == "percent" else 1
-    pm = {"wilson": "wilson", "jeffreys": "jeffreys"}.get(opt.get("prop_ci", "wilson"), "beta")
+    pm = "wilson" if opt.get("prop_ci", "wilson") == "wilson" else "beta"
     total = {"column": "counts.sum(axis=0)", "row": "counts.sum(axis=1)", "grand": "counts.to_numpy().sum()"}[by]
     axis = {"column": "axis=1", "row": "axis=0", "grand": ""}[by]
     lines = ["from statsmodels.stats.proportion import proportion_confint", "", _counts_code(var, table),
@@ -1551,25 +1551,3 @@ GENERATORS.update({
     "survival_mv": _from_mv("mv_to_survival", "survival"),
     "nonlinear_mv": _from_mv("mv_to_xy", "nonlinear"),
 })
-
-# equivalence tests, estimation plot and Bayes factors (nbestimation.py)
-from . import nbestimation  # noqa: E402
-
-GENERATORS.update(nbestimation.GENERATORS)
-for _kind in ("two_group", "one_sample", "correlation", "goodness_of_fit"):
-    GENERATORS[_kind] = nbestimation.with_bayes(GENERATORS[_kind], _kind)
-# agreement (ICC, kappa) and sample size / power: nbcode_agreement.py
-from . import nbcode_agreement  # noqa: E402
-
-GENERATORS.update(nbcode_agreement.GENERATORS)
-# comparison of two nonlinear models, cumulative incidence with competing risks (nbcode_d.py)
-from . import nbcode_d  # noqa: E402  (at the end: nbcode_d uses the helpers above)
-
-GENERATORS.update(nbcode_d.GENERATORS)
-from . import nbcode_regmeta as _regmeta  # noqa: E402 - robust / negative binomial / ordinal regression, partial correlation, meta-analysis
-
-GENERATORS.update(_regmeta.GENERATORS)
-
-from . import nbbayes as _nbbayes  # noqa: E402 - Bayesian mixed-effects model
-
-GENERATORS.update(_nbbayes.GENERATORS)

@@ -172,11 +172,7 @@ def one_sample(table: dict, opt: dict) -> dict:
                             "The distribution of W is discrete, so it need not equal half the two-tailed P value."))
     else:
         raise TableError(tr(f"未対応の検定です: {test}", f"Unknown test: {test}"))
-    out = {"title": title, "sections": [section(title, cols, body)], "notes": notes, "methods": methods, "references": _r(*keys)}
-    if opt.get("bayes") and test in ("t", "lognormal"):  # Bayes factor of the t test: an added section, no other number changes
-        from . import estimation
-        estimation.one_sample_bayes(out, res, {g: len(v) for g, v in data.items()}, names, opt)
-    return out
+    return {"title": title, "sections": [section(title, cols, body)], "notes": notes, "methods": methods, "references": _r(*keys)}
 
 
 # ------------------------------------------------------------------------------ frequency distribution

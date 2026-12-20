@@ -7,8 +7,6 @@ import {
   h, put, S, uid, tableOf, touch, status, select, payload, groupNames, usedDatasets, letter, api,
   dialog, field, selectEl, radios, check, group, tabs,
 } from "./core.js";
-import * as AG from "./agreement.js";
-import { REGMETA } from "./analyze_regmeta.js";
 
 // ---------------------------------------------------------------- catalog
 // [key or null when not available, label]; the lists are grouped by the kind of data table they analyse
@@ -33,8 +31,7 @@ const CATALOG = [
     ["beta", L("Beta 回帰(割合の比較)— TycheStat の追加", "Beta regression (comparing proportions) - added by TycheStat")]] },
   { title: L("分割表の解析", "Contingency table analyses"), types: ["contingency"], items: [["chisq", P("Chi-square (and Fisher's exact) test", "χ² 検定(と Fisher の正確検定)")],
     ["fraction", P("Fraction of total", "合計に対する割合")]] },
-  { title: L("生存時間の解析", "Survival analyses"), types: ["survival"], items: [["survival", P("Survival curve", "生存曲線")],
-    ["cuminc", L("累積発生率(競合リスク)", "Cumulative incidence (competing risks)")]] },
+  { title: L("生存時間の解析", "Survival analyses"), types: ["survival"], items: [["survival", P("Survival curve", "生存曲線")]] },
   { title: L("全体に対する割合の解析", "Parts of whole analyses"), types: ["parts"], items: [["fraction", P("Fraction of total", "合計に対する割合")],
     ["gof", P("Compare observed distribution with expected", "観測分布と期待分布の比較")]] },
   { title: L("多変量の表の解析", "Multiple variable analyses"), types: ["multiple"], items: [["corr", P("Correlation matrix", "相関行列")], ["ttests_mv", L("t 検定(とノンパラメトリック検定)— 変数を選んで", "t tests (and nonparametric tests) from variables")],
@@ -42,27 +39,16 @@ const CATALOG = [
     ["logistic", P("Multiple logistic regression", "多重ロジスティック回帰")], ["poisson", P("Poisson regression", "Poisson 回帰")], ["cox", P("Cox proportional hazards regression", "Cox 比例ハザード回帰")], ["pca", P("Principal Component Analysis (PCA)", "主成分分析 (PCA)")], ["hclust", P("Hierarchical clustering", "階層クラスタリング")], ["kmeans", P("K-means clustering", "k-means クラスタリング")], ["descriptive", L("記述統計", "Descriptive Statistics")], ["outliers", P("Identify outliers", "外れ値の検出")]] },
   { title: L("入れ子の表の解析", "Nested analyses"), types: ["nested"], items: [["nestedt", P("Nested t test", "入れ子の t 検定")], ["nested1", P("Nested one-way ANOVA", "入れ子の一元配置分散分析")]] },
 ];
-// equivalence test and estimation plot (Column tables)
-CATALOG.find((c) => !c.generic && c.types.includes("column")).items.push(["tost", L("同等性の検定 (TOST)", "Equivalence test (TOST)")], ["estimation", L("推定プロット(平均の差とブートストラップ信頼区間)", "Estimation plot (differences between means with bootstrap CI)")]);
-// Bayesian mixed-effects model (Nested tables, and Column tables with rows = subjects)
-CATALOG.find((c) => !c.generic && c.types.includes("nested")).items.push(["bayesnested", L("Bayes の混合効果モデル(事後分布の推定)", "Bayesian mixed-effects model (posterior estimation)")]);
-CATALOG.find((c) => !c.generic && c.types.includes("column")).items.push(["bayesrm", L("Bayes の混合効果モデル(反復測定、行 = 個体)", "Bayesian mixed-effects model (repeated measures, rows = subjects)")]);
-// agreement between raters (agreement.js)
-for (const [types, item] of AG.CATALOG_ITEMS) for (const c of CATALOG) if (!c.generic && c.types.some((x) => types.includes(x))) c.items.push(item);
-for (const c of CATALOG) if (!c.generic) c.items.push(...c.types.flatMap((ty) => REGMETA.catalog(ty))); // robust / negative binomial / ordinal regression, partial correlation, meta-analysis
 const ENTRY_LABEL = { ...Object.fromEntries(CATALOG.flatMap((c) => c.items.filter(([k]) => k))), d_fraction: P("Fraction of total", "合計に対する割合") };
-Object.assign(ENTRY_LABEL, AG.LABELS);
 
 function defaults(entry, t) {
-  if (AG.defaultsOf(entry)) return AG.defaultsOf(entry);
-  { const d = REGMETA.defaults(entry, t); if (d) return d; }
   if (entry === "ttests") return { design: "unpaired", gaussian: true, test: "equal", tails: "two", direction: "a_b", conf: 95, pratt: false, p_method: "auto", f_test: true };
   if (entry === "oneway") return { matched: false, gaussian: true, equalSD: true, sphericity: "gg", compare: "none", control: 0, mode: "test", test: "", fdr: "fdr_tsbky", swap: false, conf: 95, drop_incomplete: false, missing: "refuse", pairs: [], p_method: "auto" };
   if (entry === "twoway") return { versus: "all", control_col: 0, control_row: 0, error: hasR("mixed") ? "model" : "separate", matching: "none", sphericity: "gg", ss_type: 3, row_factor: "", col_factor: "", compare: "none", family_scope: "per", mode: "test", test: "sidak", fdr: "fdr_tsbky", conf: 95, between_test: "student", drop_incomplete: false, missing: "refuse" };
   if (entry === "descriptive") return { items: ["minmax", "mean"], conf: 95, quantile: "weibull" };
   if (entry === "normality") return { tests: ["ad", "dagostino", "shapiro", "ks"], alpha: 0.05 };
   if (entry === "nonlin") return { model: "logdose4", fixed: {}, resid: [] };
-  if (entry === "multt") return { design: "unpaired", gaussian: true, test: "unpaired", variance: "row", approach: "fdr", decision: "fdr_tsbky", sig: "holm-sidak", alpha: 0.05, q: 1, transform: "none", scale: "percent", volcano: true, volcano_y: "p", volcano_labels: false };
+  if (entry === "multt") return { design: "unpaired", gaussian: true, test: "unpaired", variance: "row", approach: "fdr", decision: "fdr_tsbky", sig: "holm-sidak", alpha: 0.05, q: 1, transform: "none", scale: "percent" };
   const u = usedDatasets(t);
   if (entry === "d_transform") return { y_func: "none", k: 1, x_func: "none", kx: 1 };
   if (entry === "d_transformx") return { replace_zero: true, zero_value: 1e-10, units: "none", factor: 1000, log: "log10" };
@@ -72,8 +58,6 @@ function defaults(entry, t) {
   if (entry === "d_fraction") return { divide: "column", display: "fraction" };
   if (entry === "d_transpose") return { kind: "grouped", set_titles: "titles", x_values: "numbers" };
   if (entry === "onesample") return { test: "t", mu: 0, tails: "two", conf: 95, pratt: false, p_method: "auto" };
-  if (entry === "tost") return { design: "unpaired", usevar: "pooled", low: "", upp: "", mu: 0, alpha: 0.05, direction: "a_b" };
-  if (entry === "estimation") return { control: u[0] ?? 0, conf: 95, n_boot: 9999, seed: 20261214 };
   if (entry === "freq") return { create: "freq", tabulate: "count", bin_width: "", first_center: "" };
   if (entry === "roc") return { control: u[0] ?? 0, patient: u[1] ?? 1, conf: 95, report: "percent", prop_ci: "wilson" };
   if (entry === "ba") return { a: u[0] ?? 0, b: u[1] ?? 1, calc: "diff_ab" };
@@ -91,7 +75,6 @@ function defaults(entry, t) {
   if (entry === "kmeans") return { vars: [], col_scale: "standardize", k_min: 2, k_max: 6, k_show: 3, seed: 1 + Math.floor(Math.random() * 2147483000) };
   if (entry === "pca") return { vars: [], scaling: "standardize", select: "parallel", n_sim: 1000, percentile: 95, seed: 1 + Math.floor(Math.random() * 2147483000), cutoff: 1, k: 2, target: 80, graph_x: "", graph_y: "", color_by: null, ellipse: "", ellipse_level: 95, point_labels: "none", label_var: null, label_biplot: false, label_repel: true };
   if (entry === "cox") return { time: u[0] ?? 0, event: u[1] ?? 1, event_code: 1, censor_code: 0, other: "missing", x: [], ties: "efron", conf: 95 };
-  if (entry === "bayesnested" || entry === "bayesrm") return { swap: false, conf: 95, interval: "eti", compare: "control", control: u[0] ?? 0, draws: 2500, seed: 1, target_accept: 0.99, sensitivity: true };
   if (entry === "nestedt" || entry === "nested1") return { swap: false, conf: 95, compare: "none", method: "", control: u[0] ?? 0 };
   if (entry === "threeway") return { f1: "", f2: "", f3: "", ss_type: 3, compare: "none" };
   if (entry === "auc") return { baseline: 0, below: false, min_height: 10 };
@@ -103,7 +86,6 @@ function defaults(entry, t) {
   if (entry === "chisq") return { test: "fisher", sided: "two", conf: 95, effects: [], rr_ci: "koopman", or_ci: "woolf", prop_ci: "wilson" };
   if (entry === "fraction") return { divide: "column", display: "fraction", ci: true, conf: 95, prop_ci: "wilson" };
   if (entry === "survival") return { event_code: 1, censor_code: 0, tests: ["logrank", "gehan"], tabulate: "percent", conf: 95 };
-  if (entry === "cuminc") return { censor_code: 0, ci: "log-log", var_type: "Aalen", total: true, tabulate: "percent", conf: 95, event_names: "" };
   if (entry === "gof") return { column: usedDatasets(t)[0] ?? 0, expected_as: "number", expected: [], test: "binomial" };
   if (entry === "beta") return { scale: "percent", control: 0, approach: "sig", decision: "fdr_tsbky", sig: "holm-sidak", alpha: 0.05, q: 5 };
   return {};
@@ -158,15 +140,11 @@ const TEST_NAME = {
 };
 function shortName(a) {
   const o = a.options;
-  if (AG.shortNameOf(a)) return AG.shortNameOf(a);
-  if (REGMETA.shortName(a)) return REGMETA.shortName(a);
   if (a.entry === "ttests" || a.entry === "ttests_mv") return TEST_NAME[ttestKey(o)];
   if (a.entry === "oneway") { const d = onewayDesign(o); return (o.gaussian && o.lognormal ? L("lognormal の", "Lognormal ") : "") + TEST_NAME[d === "welch" ? "welchA" : d]; }
   if (a.entry === "twoway") return o.matching === "none" ? L("二元配置分散分析", "2way ANOVA") : L("反復測定の二元配置分散分析", "2way RM ANOVA");
   if (a.entry === "descriptive") return L("記述統計", "Descriptive statistics");
   if (a.entry === "normality") return L("正規性の検定", "Normality and Lognormality Tests");
-  if (a.entry === "nonlin" && o.compare) return L("非線形回帰: モデルの比較", "Nonlin fit: model comparison");
-  if (a.entry === "cuminc") return L("累積発生率", "Cumulative incidence");
   if (a.entry === "nonlin") return L("非線形回帰", "Nonlin fit");
   if (a.entry === "linreg") return L("線形回帰", "Linear reg.");
   if (a.entry === "multt") {
@@ -175,9 +153,6 @@ function shortName(a) {
       mw: L("行ごとの Mann-Whitney 検定", "Multiple Mann-Whitney tests"), ks: L("行ごとの K-S 検定", "Multiple K-S tests"), wilcoxon: L("行ごとの Wilcoxon 検定", "Multiple Wilcoxon tests") }[k];
   }
   if (a.entry === "beta") return L("Beta 回帰", "Beta regression");
-  if (a.entry === "tost") return L("同等性の検定", "Equivalence test");
-  if (a.entry === "bayesnested" || a.entry === "bayesrm") return L("Bayes の混合効果モデル", "Bayesian mixed model");
-  if (a.entry === "estimation") return L("推定プロット", "Estimation plot");
   if (a.entry === "chisq") return { fisher: L("Fisher の正確検定", "Fisher's exact test"), yates: L("χ² 検定", "Chi-square"), chi2: L("χ² 検定", "Chi-square"), trend: L("傾向の χ² 検定", "Chi-square for trend") }[o.test] || L("分割表", "Contingency");
   if (a.entry === "fraction") return L("合計に対する割合", "Fraction of total");
   if (a.entry === "survival") return L("生存曲線", "Survival");
@@ -196,7 +171,6 @@ export function refreshNames() {
   for (const a of S.project.analyses) {
     const t = tableOf(a.tableId);
     if (!a.customName && t) a.name = L(`${shortName(a)}: ${t.name}`, `${shortName(a)} of ${t.name}`);
-    if (!a.customName && !t && AG.FREE.has(a.entry)) a.name = shortName(a); // an analysis without a data table
   }
   for (const g of S.project.graphs) {
     const t = tableOf(g.tableId);
@@ -235,21 +209,18 @@ function missingGroup(o, what) {
 
 /** What the server is asked to compute: {kind, options, datasets}. Throws a message the user can act on. */
 export function resolve(a, t) {
-  if (AG.FREE.has(a.entry)) return AG.resolveOf(a, []); // no data table
   const o = a.options;
   const used = usedDatasets(t);
   const sets = (a.datasets && a.datasets.length ? a.datasets.filter((i) => used.includes(i)) : used);
-  if (AG.resolveOf(a, sets)) return AG.resolveOf(a, sets);
   const names = groupNames(t);
   const conf = Number(o.conf) || 95;
-  { const r = REGMETA.resolve(a, t, sets, names, used, conf); if (r) return r; }
   if (a.entry === "ttests") {
     if (sets.length !== 2) {
       throw new Error(L(`t 検定(とノンパラメトリック検定)は、ちょうど 2 つのデータセットを比べます。いまは ${sets.length} つ選ばれています。「解析するデータ」で 2 つを選んでください。`,
         `t tests (and nonparametric tests) compare exactly two data sets; ${sets.length} are selected. Choose two with "Data analyzed".`));
     }
     const test = { equal: "unpaired_t", welch: "welch_t", paired: "paired_t", ratio: "ratio_paired_t", lognormal: "lognormal_t", lognormal_welch: "lognormal_welch_t", mw: "mann_whitney", ks: "ks", wilcoxon: "wilcoxon" }[ttestKey(o)];
-    return { kind: "two_group", datasets: sets, options: { test, a: names[sets[0]], b: names[sets[1]], tails: o.tails, direction: o.direction, conf, pratt: !!o.pratt, p_method: o.p_method || "auto", f_test: o.f_test !== false, effect_sizes: !!o.effect_sizes, bayes: !!o.bayes, bf_r: o.bf_r ?? "", bf_robust: !!o.bf_robust } };
+    return { kind: "two_group", datasets: sets, options: { test, a: names[sets[0]], b: names[sets[1]], tails: o.tails, direction: o.direction, conf, pratt: !!o.pratt, p_method: o.p_method || "auto", f_test: o.f_test !== false, effect_sizes: !!o.effect_sizes } };
   }
   if (a.entry === "oneway") {
     const design = onewayDesign(o);
@@ -278,15 +249,6 @@ export function resolve(a, t) {
   }
   if (a.entry === "descriptive") return { kind: "descriptive", datasets: sets, options: { items: o.items, conf, quantile: o.quantile } };
   if (a.entry === "normality") return { kind: "normality", datasets: sets, options: { tests: o.tests, alpha: Number(o.alpha) || 0.05 } };
-  if (a.entry === "nonlin" && o.compare) { // two models fitted to the same data and compared (AIC, BIC; F test when nested)
-    return { kind: "nonlinear_compare", datasets: sets, options: { model: o.model, fixed: o.fixed || {}, initial: o.initial || {}, convergence: o.convergence || "medium",
-      model2: o.model2 || o.model, fixed2: o.fixed2 || {}, alpha: Number(o.compare_alpha) || 0.05 } };
-  }
-  if (a.entry === "cuminc") {
-    const event_names = {}; // "relapse, death" -> {1: "relapse", 2: "death"}
-    String(o.event_names || "").split(/[,、]/).forEach((x, i2) => { if (x.trim()) event_names[String(i2 + 1)] = x.trim(); });
-    return { kind: "cumulative_incidence", datasets: sets, options: { censor_code: o.censor_code ?? 0, ci: o.ci || "log-log", var_type: o.var_type || "Aalen", total: o.total !== false, tabulate: o.tabulate || "percent", conf, event_names } };
-  }
   if (a.entry === "nonlin") return { kind: "nonlinear", datasets: sets, options: { model: o.model, fixed: o.fixed || {}, initial: o.initial || {}, convergence: o.convergence || "medium" } };
   if (a.entry === "linreg") return { kind: "linear_regression", datasets: sets, options: {} };
   if (a.entry === "multt" || a.entry === "beta") {
@@ -297,22 +259,13 @@ export function resolve(a, t) {
         throw new Error(L(`行ごとの t 検定は、ちょうど 2 つの列(データセット)を比べます。いまは ${sets.length} つ選ばれています。「解析するデータ」で 2 つを選んでください。`,
           `Multiple t tests compare exactly two data set columns; ${sets.length} are selected. Choose two with "Data analyzed".`));
       }
-      return { kind: "multiple_t", datasets: sets, options: { ...decide, test: multTestKey(o), variance: o.variance, transform: o.transform, scale: o.scale, volcano: !!o.volcano, volcano_y: o.volcano_y || "p", volcano_labels: !!o.volcano_labels } };
+      return { kind: "multiple_t", datasets: sets, options: { ...decide, test: multTestKey(o), variance: o.variance, transform: o.transform, scale: o.scale } };
     }
     return { kind: "beta_regression", datasets: sets, options: { ...decide, scale: o.scale, control: names[sets.includes(Number(o.control)) ? Number(o.control) : sets[0]] } };
   }
   const nm = (i, k) => names[used.includes(Number(i)) ? Number(i) : used[k] ?? used[0]];
   const need2 = (what) => { if (sets.length < 2) throw new Error(L(`${what}には 2 つ以上のデータセットが必要です。`, `${what} needs at least two data sets.`)); };
   if (a.entry === "onesample") return { kind: "one_sample", datasets: sets, options: { ...o, conf } };
-  if (a.entry === "tost") {
-    if (o.design !== "one_sample" && sets.length !== 2) {
-      throw new Error(L(`2 群の同等性の検定は、ちょうど 2 つのデータセットを比べます。いまは ${sets.length} つ選ばれています。「解析するデータ」で 2 つを選んでください。`,
-        `The equivalence test of two groups compares exactly two data sets; ${sets.length} are selected. Choose two with "Data analyzed".`));
-    }
-    if (String(o.low ?? "").trim() === "" || String(o.upp ?? "").trim() === "") throw new Error(L("同等性の下限と上限を入れてください(パラメータの変更から)。", "Enter the lower and upper equivalence bounds (Change parameters)."));
-    return { kind: "equivalence_test", datasets: sets, options: { design: o.design, usevar: o.usevar, low: o.low, upp: o.upp, mu: o.mu, alpha: Number(o.alpha) || 0.05, direction: o.direction, a: names[sets[0]], b: names[sets[1]] } };
-  }
-  if (a.entry === "estimation") { need2(L("推定プロット", "The estimation plot")); return { kind: "estimation_plot", datasets: sets, options: { control: names[sets.includes(Number(o.control)) ? Number(o.control) : sets[0]], conf, n_boot: o.n_boot, seed: o.seed } }; }
   if (a.entry === "freq") return { kind: "frequency", datasets: sets, options: o };
   if (a.entry === "roc") { need2("ROC 曲線"); const ds = [Number(o.control), Number(o.patient)].filter((i) => used.includes(i)); return { kind: "roc", datasets: ds.length === 2 ? ds : sets.slice(0, 2), options: { ...o, conf, control: nm(o.control, 0), patient: nm(o.patient, 1) } }; }
   if (a.entry === "ba") { need2("Bland-Altman"); return { kind: "bland_altman", datasets: used, options: { calc: o.calc, a: nm(o.a, 0), b: nm(o.b, 1) } }; }
@@ -331,7 +284,7 @@ export function resolve(a, t) {
     if (a.entry === "ttests_mv") {
       if (o.design === "paired" && o.subject == null) throw new Error(L("対応のある検定には、個体を表す変数を選んでください。", "Choose the subject variable for a paired test."));
       const test = { equal: "unpaired_t", welch: "welch_t", paired: "paired_t", ratio: "ratio_paired_t", lognormal: "lognormal_t", lognormal_welch: "lognormal_welch_t", mw: "mann_whitney", ks: "ks", wilcoxon: "wilcoxon" }[ttestKey(o)];
-      return { kind: "two_group_mv", datasets: sets, options: { test, y: opt(o.y), group: opt(o.group), subject: o.design === "paired" ? opt(o.subject) : null, tails: o.tails, direction: o.direction, conf, pratt: !!o.pratt, p_method: o.p_method || "auto", f_test: o.f_test !== false, effect_sizes: !!o.effect_sizes, bayes: !!o.bayes, bf_r: o.bf_r ?? "", bf_robust: !!o.bf_robust } };
+      return { kind: "two_group_mv", datasets: sets, options: { test, y: opt(o.y), group: opt(o.group), subject: o.design === "paired" ? opt(o.subject) : null, tails: o.tails, direction: o.direction, conf, pratt: !!o.pratt, p_method: o.p_method || "auto", f_test: o.f_test !== false, effect_sizes: !!o.effect_sizes } };
     }
     if (a.entry === "survival_mv") return { kind: "survival_mv", datasets: sets, options: { ...o, conf, time: opt(o.time), event: opt(o.event), group: opt(o.group), control: null } };
     return { kind: "nonlinear_mv", datasets: sets, options: { model: o.model, fixed: o.fixed || {}, initial: o.initial || {}, convergence: o.convergence || "medium", x_var: opt(o.x_var), y: opt(o.y), group: opt(o.group) } };
@@ -364,10 +317,6 @@ export function resolve(a, t) {
     if (a.entry === "nestedt" && sets.length !== 2) throw new Error(L(`入れ子の t 検定は 2 つの列を比べます。いまは ${sets.length} つ選ばれています。`, `The nested t test compares two columns; ${sets.length} are selected.`));
     return { kind: "nested", datasets: sets, options: { ...o, conf, control: nm(o.control, 0) } };
   }
-  if (a.entry === "bayesnested" || a.entry === "bayesrm") {
-    if (sets.length < 2) throw new Error(L("2 つ以上の列を選んでください。", "Select at least two columns."));
-    return { kind: a.entry === "bayesnested" ? "bayes_nested" : "bayes_rm", datasets: sets, options: { ...o, conf, control: nm(o.control, 0) } };
-  }
   if (a.entry === "threeway") return { kind: "three_way", datasets: sets, options: o };
   if (["auc", "smooth", "spline", "deming", "interp", "rowmeans"].includes(a.entry)) {
     return { kind: { auc: "auc", smooth: "smooth", spline: "spline", deming: "deming", interp: "interpolate", rowmeans: "row_means" }[a.entry], datasets: sets, options: { ...o, conf } };
@@ -377,7 +326,7 @@ export function resolve(a, t) {
   if (a.entry === "survival") return { kind: "survival", datasets: sets, options: { ...o, conf, control: o.control != null ? nm(o.control, 0) : null } };
   if (a.entry === "gof") {
     const col = used.includes(Number(o.column)) ? Number(o.column) : sets[0];
-    return { kind: "goodness_of_fit", datasets: [col], options: { column: 0, expected_as: o.expected_as, expected: o.expected, test: o.test, bayes: !!o.bayes, bf_a: o.bf_a ?? "", bf_b: o.bf_b ?? "" } };
+    return { kind: "goodness_of_fit", datasets: [col], options: { column: 0, expected_as: o.expected_as, expected: o.expected, test: o.test } };
   }
   throw new Error(L(`未対応の解析です: ${a.entry}`, `Unknown analysis: ${a.entry}`));
 }
@@ -387,10 +336,10 @@ export async function runAnalysis(a) {
   if (t && t.derived) await refreshDerived(t);
   let req;
   try { req = resolve(a, t); } catch (err) { a.result = null; a.error = err.message; a.key = null; return a; }
-  const key = `${t ? t.rev : ""}|${JSON.stringify(t ? t.groups : [])}|${JSON.stringify(req)}|${document.documentElement.lang}`;
+  const key = `${t.rev}|${JSON.stringify(t.groups)}|${JSON.stringify(req)}|${document.documentElement.lang}`;
   if (a.key === key && (a.result || a.error)) return a;
   try {
-    const res = await api("/api/analyze", { table: t ? payload(t, req.datasets) : {}, kind: req.kind, options: req.options });
+    const res = await api("/api/analyze", { table: payload(t, req.datasets), kind: req.kind, options: req.options });
     a.result = await res.json();
     a.error = null;
   } catch (err) {
@@ -455,10 +404,6 @@ export function analyzeDialog(t) {
   });
   draw();
 }
-/** Open the parameters dialog of a new analysis that uses no data table (sample size and power). */
-export function startFree(entry, preset) {
-  parametersDialog({ id: null, entry, tableId: null, options: { ...defaults(entry, null), ...(preset || {}) }, datasets: null, result: null, error: null, key: null, name: "" }, true);
-}
 /** Open the parameters dialog of a new analysis of table t with some options preset (used by the Analysis Advisor). */
 export function startAnalysis(t, entry, preset) {
   const e = entry === "fraction" && ["column", "grouped", "xy"].includes(t.type) ? "d_fraction" : entry;
@@ -467,7 +412,6 @@ export function startAnalysis(t, entry, preset) {
 }
 export function dataSetsDialog(a) {
   const t = tableOf(a.tableId);
-  if (!t) return status(L("この解析はデータ表を使いません", "This analysis uses no data table"));
   const used = usedDatasets(t), names = groupNames(t);
   const sel = new Set(a.datasets && a.datasets.length ? a.datasets : used);
   dialog({
@@ -520,7 +464,6 @@ function paramsTtests(o, redraw, names) {
           !["mw", "ks", "wilcoxon"].includes(key) && field(L("信頼水準:", "Confidence level:"), selectEl(String(o.conf), [["90", "90%"], ["95", "95%"], ["99", "99%"]], (v) => { o.conf = Number(v); }))),
         ["equal", "welch"].includes(key) && group(L("効果量", "Effect sizes"),
           check(L("効果量を報告する(Cohen の d、Hedges の g)", "Report effect sizes (Cohen's d, Hedges' g)"), !!o.effect_sizes, (v) => { o.effect_sizes = v; })),
-        ["equal", "paired", "ratio", "lognormal"].includes(key) && bayesGroup(o, "bf_r", L("事前分布の尺度 r (Cauchy):", "Prior scale r (Cauchy):"), "0.707"),
         ["equal", "welch", "paired"].includes(key) && group(L("グラフ", "Graphing"),
           check(L("差の信頼区間のグラフ(推定プロット)を作る", "Graph confidence interval of difference between means (estimation plot)"), !!o.estimation, (v) => { o.estimation = v; })),
         key === "equal" && group(L("追加の結果", "Additional results"),
@@ -718,60 +661,12 @@ function paramsNonlin(o, redraw) {
           ["medium", L("Medium(既定。残差平方和の変化が 1.5×10⁻⁸ 未満で終了)", "Medium (default; stops when the sum-of-squares changes by less than 1.5e-8)")],
           ["strict", L("Strict(残差平方和の変化が 10⁻¹⁰ 未満で終了)", "Strict (stops when the sum-of-squares changes by less than 1e-10)")]], (v) => { o.convergence = v; }))];
     }],
-    ["compare", L("比較", "Compare"), () => paramsNonlinCompare(o, redraw)],
     ["resid", L("残差", "Residuals"), () => {
       const sel = new Set(o.resid || []);
       return [group(L("作る残差のグラフ", "Residual graphs to create"),
         ...RESID_GRAPHS.map(([k, label]) => check(label, sel.has(k), (v) => { if (v) sel.add(k); else sel.delete(k); o.resid = [...sel]; })))];
     }],
   ];
-}
-/** Nonlinear regression, "Compare" tab: a second model fitted to the same data (another equation, or the same one with parameters held constant). */
-function paramsNonlinCompare(o, redraw) {
-  const m2 = S.meta.models.find((x) => x.key === (o.model2 || o.model)) || S.meta.models[0];
-  o.fixed2 = o.fixed2 || {};
-  const same = (o.model2 || o.model) === o.model;
-  const f1 = o.fixed || {}, f2 = o.fixed2;
-  const inside = (a, b) => Object.keys(a).length < Object.keys(b).length && Object.keys(a).every((k) => k in b && Number(b[k]) === Number(a[k]));
-  const nested = same && (inside(f1, f2) || inside(f2, f1));
-  const identical = same && Object.keys(f1).length === Object.keys(f2).length && Object.keys(f1).every((k) => k in f2 && Number(f2[k]) === Number(f1[k]));
-  return [check(L("2 つ目のモデルもあてはめて、あてはまりを比べる", "Also fit a second model and compare the two fits"), !!o.compare, (v) => { o.compare = v; redraw(); }),
-    o.compare && group(L("モデル 2", "Model 2"),
-      field(L("式:", "Equation:"), selectEl(o.model2 || o.model, S.meta.models.map((x) => [x.key, x.label]), (v) => { o.model2 = v; o.fixed2 = {}; redraw(); })),
-      h("div", { class: "equation" }, m2.equation),
-      hint(L("値を入れたパラメータは、モデル 2 でその値に固定します(空欄なら推定)。モデル 1 は「モデル」と「制約」のタブの設定です。",
-        "A parameter with a value is held constant at that value in model 2 (leave blank to fit it). Model 1 is what the Model and Constrain tabs say.")),
-      ...m2.params.map((p) => field(p, h("input", { type: "text", inputmode: "decimal", value: o.fixed2[p] ?? "", placeholder: L("推定する", "Fit"),
-        onchange: (e) => { const v = e.target.value.trim(); if (v === "" || !isFinite(Number(v))) delete o.fixed2[p]; else o.fixed2[p] = Number(v); redraw(); } })))),
-    o.compare && group(L("比べ方", "How the fits are compared"),
-      hint(L("AIC と BIC(lmfit の値。小さい方のモデルを選ぶ)は、どの 2 つのモデルにも使えます。AICc は lmfit にないため示しません。",
-        "AIC and BIC (lmfit's values; the model with the lower value is preferred) can be used for any two models. AICc is not shown because lmfit does not provide it.")),
-      hint(identical ? L("いまは 2 つのモデルが同じです。式を変えるか、固定するパラメータを変えてください。", "The two models are now the same. Choose another equation or hold different parameters constant.")
-        : nested ? L("F 検定(追加平方和): 一方がもう一方のパラメータを固定したモデル(入れ子)なので、F 検定も行います。", "F test (extra sum of squares): one model is the other with parameters held constant (nested), so the F test is done as well.")
-          : L("F 検定(追加平方和)は入れ子のモデルでだけ有効です。いまの 2 つは入れ子と確認できないため、F 検定は行いません(同じ式で、一方がもう一方の固定をすべて含み、さらに固定を増やしたときだけ行います)。",
-            "The F test (extra sum of squares) is valid only for nested models. These two are not known to be nested, so no F test is done (it is done only when both use the same equation and one holds constant everything the other does, and more).")),
-      field(L("F 検定の有意水準 (alpha):", "Alpha of the F test:"), selectEl(String(o.compare_alpha || 0.05), [["0.05", "0.05"], ["0.01", "0.01"], ["0.1", "0.10"]], (v) => { o.compare_alpha = Number(v); }))),
-    !o.compare && hint(L("例: 4 パラメータの用量反応曲線(モデル 1)と、HillSlope を 1 に固定した 3 パラメータの曲線(モデル 2)を比べる。グラフには両方の曲線を描きます。",
-      "Example: a four-parameter dose-response curve (model 1) against the three-parameter curve with HillSlope held at 1 (model 2). Both curves are drawn on the graph."))];
-}
-/** Cumulative incidence with competing risks (Survival table whose codes are 0 = censored, 1, 2, ... = type of event). */
-function paramsCuminc(o) {
-  return [["main", L("累積発生率", "Cumulative incidence"), () => [
-    group(L("入力", "Input"),
-      field(L("打ち切りのコード:", "Censored subject:"), h("input", { type: "number", step: 1, value: o.censor_code, style: "width:70px", onchange: (e) => { o.censor_code = parseInt(e.target.value, 10) || 0; } })),
-      hint(L("それ以外の 1 以上の整数(1, 2, 3 …)は、イベントの種類として扱います。ほかの値は無視します。", "Every other whole number of 1 or more (1, 2, 3 ...) is a type of event. Other values are ignored.")),
-      field(L("イベントの種類の名前(コード 1 から順に、コンマで区切る):", "Names of the event types (from code 1, separated by commas):"),
-        h("input", { type: "text", value: o.event_names || "", placeholder: L("例: 再発, 死亡", "e.g. Relapse, Death"), oninput: (e) => { o.event_names = e.target.value; } }))),
-    group(L("信頼区間", "Confidence intervals"),
-      field(L("種類:", "Type:"), selectEl(o.ci || "log-log", [["log-log", L("log-log 変換(非対称)", "Log-log transform (asymmetrical)")], ["none", L("計算しない", "None")]], (v) => { o.ci = v; })),
-      field(L("分散の推定:", "Variance estimator:"), selectEl(o.var_type || "Aalen", [["Aalen", L("Aalen(既定)", "Aalen (default)")], ["Dinse", "Dinse-Larson"], ["Dinse_Approx", L("Dinse-Larson の近似", "Dinse-Larson, approximate")]], (v) => { o.var_type = v; })),
-      field(L("信頼水準:", "Confidence level:"), selectEl(String(o.conf), [["90", "90%"], ["95", "95%"], ["99", "99%"]], (v) => { o.conf = Number(v); }))),
-    group(L("表の書き方", "Style"),
-      field(L("累積発生率の表:", "Tabulate:"), selectEl(o.tabulate || "percent", [["percent", L("百分率 (%)", "Percent")], ["fraction", L("割合", "Fraction")]], (v) => { o.tabulate = v; })),
-      check(L("「いずれかのイベント」の累積発生率も出す", "Also give the cumulative incidence of any event"), o.total !== false, (v) => { o.total = v; })),
-    hint(L("ほかの種類のイベントを競合リスクとして扱う推定です(scikit-survival)。群の間の検定は行いません: Gray の検定と Fine-Gray 回帰は Python のライブラリにありません。",
-      "The estimate treats the other types of event as competing risks (scikit-survival). No test between groups is done: Gray's test and Fine-Gray regression are not in any Python library.")),
-  ]]];
 }
 const RESID_GRAPHS = [["resid_x", L("残差 対 X", "Residual plot (residuals vs X)")], ["resid_pred", L("残差 対 予測された Y", "Residuals vs predicted Y")],
   ["homosced", L("等分散のプロット(残差の絶対値 対 予測された Y)", "Homoscedasticity plot")], ["qq", L("QQ プロット", "QQ plot")], ["actual_pred", L("実測 対 予測された Y", "Actual vs predicted plot")]];
@@ -816,10 +711,6 @@ function paramsMultT(o, redraw) {
         h("div", { class: "sub" }, L("値の単位: ", "Unit of the values: "), selectEl(o.scale, SCALE(), (v) => { o.scale = v; o.transform = "logit"; })))]], (v) => { o.transform = v; }),
       hint(L("FACS の細胞集団の割合など。0% や 100% ちょうどの値があると logit 変換は使えません。", "For example the percentage of a cell population in FACS. The logit transform cannot be used with values of exactly 0% or 100%."))),
     decisionGroup(o, true),
-    group(L("グラフ", "Graphing"),
-      check(L("ボルケーノプロットを作る(横軸 = 差または log2(比)、縦軸 = −log10(P))", "Create a volcano plot (X = difference or log2(ratio), Y = -log10(P))"), !!o.volcano, (v) => { o.volcano = v; }),
-      field(L("縦軸:", "Y axis:"), selectEl(o.volcano_y || "p", [["p", L("補正前の P 値", "Uncorrected P value")], ["adjusted", L("補正後の P 値 / q 値", "Adjusted P value / q value")]], (v) => { o.volcano_y = v; })),
-      check(L("発見(有意)とされた行に名前を付ける", "Label the rows that are discoveries (significant)"), !!o.volcano_labels, (v) => { o.volcano_labels = v; })),
     hint(L("行 = 測定項目(細胞集団など)、列 = 2 つの群、副列 = 個体として、行ごとに 1 つの検定を行います。対応ありでは、列 A の Y2 と列 B の Y2 のように同じ副列の値を組にします。", "Rows are the variables (such as cell populations), the two columns are the groups and the subcolumns the subjects; one test is run per row. For paired tests, values in the same subcolumn (e.g. Y2 of column A and Y2 of column B) are matched.")),
   ]]];
 }
@@ -864,7 +755,7 @@ function paramsChisq(o, redraw, t) {
         field(L("相対危険度:", "Relative risk:"), selectEl(o.rr_ci, [["koopman", L("Koopman の漸近スコア法(推奨)", "Koopman asymptotic score (recommended)")], ["katz", "Katz"]], (v) => { o.rr_ci = v; })),
         field(L("割合の差:", "Difference between proportions:"), selectEl("newcombe", [["newcombe", L("Newcombe/Wilson スコア法(連続補正なし)", "Newcombe/Wilson score without CC")]], () => {})),
         field(L("オッズ比:", "Odds ratio:"), selectEl(o.or_ci, [["woolf", L("Woolf の logit 法", "Woolf logit")], ["exact", L("条件付き正確法 (Cornfield)", "Conditional exact (Cornfield)")]], (v) => { o.or_ci = v; })),
-        field(L("感度・特異度など:", "Sensitivity, specificity, etc.:"), selectEl(o.prop_ci, PROP_CI_J, (v) => { o.prop_ci = v; }))),
+        field(L("感度・特異度など:", "Sensitivity, specificity, etc.:"), selectEl(o.prop_ci, PROP_CI, (v) => { o.prop_ci = v; }))),
       hint(L("差の「連続補正つき Newcombe/Wilson」、オッズ比の「Baptista-Pike」、割合の「Wilson/Brown」は Python のライブラリにないため、別の方法を使います(結果の注に明記)。",
         "Newcombe/Wilson with continuity correction (difference), Baptista-Pike (odds ratio) and Wilson/Brown (proportions) are not in any Python library; other methods are used instead (stated in the notes).")),
     ]],
@@ -879,15 +770,13 @@ function paramsFractionTable(o, t) {
     hint(L("結果は新しいデータ表になり、グラフ(積み上げ棒など)や解析に使えます。元の表を変えると更新されます。副列(反復)は 1 つずつ、その副列の合計で割ります(FACS の割合のように個体ごとの構成比を出すため)。空のセルは合計では 0 として扱い、結果も空欄です。",
       "The result is a new data table that can be graphed (e.g. as stacked bars) and analyzed, and that updates when this table changes. Each subcolumn (replicate) is divided by its own total (this gives each subject's composition, as for FACS percentages). Blank cells count as 0 in the totals and stay blank."))]);
 }
-// with the Jeffreys interval (not offered for the ROC table)
-const PROP_CI_J = [...PROP_CI, ["jeffreys", L("Jeffreys(Beta(1/2, 1/2) 事前分布の事後分布の区間)", "Jeffreys (interval of the posterior under a Beta(1/2, 1/2) prior)")]];
 function paramsFraction(o, redraw) {
   return [["main", L("合計に対する割合", "Fraction of total"), () => [
     group(L("各値を何で割るか", "Divide each value by its"), radios(o.divide, [["column", L("列の合計", "Column total")], ["row", L("行の合計", "Row total")], ["grand", L("総計", "Grand total")]], (v) => { o.divide = v; })),
     group(L("結果の表し方", "Display results as"), radios(o.display, [["fraction", L("割合", "Fractions")], ["percent", L("百分率", "Percentages")]], (v) => { o.display = v; })),
     group(L("信頼区間", "Confidence intervals"), check(L("信頼区間を計算する", "Calculate confidence intervals"), o.ci !== false, (v) => { o.ci = v; redraw(); }),
       o.ci !== false && field(L("信頼水準:", "Confidence level:"), selectEl(String(o.conf), [["90", "90%"], ["95", "95%"], ["99", "99%"]], (v) => { o.conf = Number(v); })),
-      o.ci !== false && field(L("方法:", "Method:"), selectEl(o.prop_ci, PROP_CI_J, (v) => { o.prop_ci = v; })),
+      o.ci !== false && field(L("方法:", "Method:"), selectEl(o.prop_ci, PROP_CI, (v) => { o.prop_ci = v; })),
       hint(L("信頼区間は、値が人数・個数(整数)のときだけ意味があります。", "Confidence intervals are meaningful only when the values are counts (whole numbers)."))),
   ]]];
 }
@@ -931,11 +820,6 @@ function paramsGof(o, redraw, t, names, used) {
     group(L("期待値の入れ方", "Enter expected values as"), radios(o.expected_as, [["number", L("実際の数(人数・個数)", "Actual numbers of objects or events")], ["percent", L("百分率", "Percentages")]], (v) => { o.expected_as = v; })),
     group(L("2 行のとき行う検定", "With two rows, perform"), radios(o.test, [["binomial", L("二項検定(推奨)", "Binomial test (recommended)")], ["chi2", L("χ² 適合度検定", "Chi-square test for goodness of fit")]], (v) => { o.test = v; }),
       hint(L("3 行以上では常に χ² 適合度検定です。", "With three or more rows the chi-square goodness-of-fit test is always used."))),
-    group(L("Bayes 因子(2 行の二項検定のとき)", "Bayes factor (binomial test with two rows)"),
-      check(L("Bayes 因子 (BF10) も報告する", "Also report the Bayes factor (BF10)"), !!o.bayes, (v) => { o.bayes = v; }),
-      field(L("対立仮説での割合の事前分布 Beta(a, b):", "Prior on the proportion under the alternative, Beta(a, b):"), h("span", {}, "a = ", h("input", { type: "text", inputmode: "decimal", value: o.bf_a ?? "", placeholder: "1", style: "width:60px", oninput: (e) => { o.bf_a = e.target.value; } }),
-        "  b = ", h("input", { type: "text", inputmode: "decimal", value: o.bf_b ?? "", placeholder: "1", style: "width:60px", oninput: (e) => { o.bf_b = e.target.value; } }))),
-      hint(L("空欄なら a = b = 1(0 から 1 の一様分布。ライブラリ pingouin の既定)。ほかの結果は変わりません。", "Blank = a = b = 1 (uniform from 0 to 1; the default of the library, pingouin). No other result changes."))),
     group(L("期待分布", "Expected distribution"), h("table", { class: "result" },
       h("thead", {}, h("tr", {}, h("th", {}, L("分類", "Outcome")), h("th", {}, L("観測値", "Observed #")), h("th", {}, L("期待値", "Expected")))),
       h("tbody", {}, ...rows.map((r, i) => h("tr", {}, h("td", {}, r.name), h("td", {}, String(r.obs)),
@@ -957,43 +841,7 @@ function paramsOneSample(o, redraw) {
     o.test === "wilcoxon" && check(L("仮説の値と等しい値は Pratt の方法で順位づけに含める", "Values equal to the hypothetical value: use the method of Pratt"), !!o.pratt, (v) => { o.pratt = v; }),
   ]], ["options", L("オプション", "Options"), () => [
     field(L("P 値:", "P value:"), radios(o.tails, [["one", L("片側", "One-tailed")], ["two", L("両側(推奨)", "Two-tailed (recommended)")]], (v) => { o.tails = v; })),
-    o.test !== "wilcoxon" && confSel(o),
-    o.test !== "wilcoxon" && bayesGroup(o, "bf_r", L("事前分布の尺度 r (Cauchy):", "Prior scale r (Cauchy):"), "0.707")]]];
-}
-/** The option to add a Bayes factor to a t test or a correlation; a blank scale means the library default. */
-function bayesGroup(o, key, label, dflt, ...more) {
-  return group(L("Bayes 因子", "Bayes factor"),
-    check(L("Bayes 因子 (BF10) も報告する", "Also report the Bayes factor (BF10)"), !!o.bayes, (v) => { o.bayes = v; }),
-    ...more,
-    field(label, h("input", { type: "text", inputmode: "decimal", value: o[key] ?? "", placeholder: dflt, style: "width:90px", oninput: (e) => { o[key] = e.target.value; } })),
-    check(L("頑健性のグラフも作る(事前分布の幅を変えたときの BF10)", "Also create a robustness plot (BF10 over a range of prior widths)"), !!o.bf_robust, (v) => { o.bf_robust = v; }),
-    hint(L(`空欄ならライブラリ (pingouin) の既定 ${dflt} です。Bayes 因子は常に両側の対立仮説のもので、ほかの結果は変わりません。`, `Blank = the default of the library (pingouin), ${dflt}. The Bayes factor is always for the two-sided alternative; no other result changes.`)));
-}
-function paramsTost(o, redraw, names) {
-  const two = o.design !== "one_sample";
-  return one("main", L("同等性の検定 (TOST)", "Equivalence test (TOST)"), () => [
-    group(L("実験デザイン", "Experimental design"), radios(o.design, [["unpaired", L("対応のない 2 群", "Two unpaired groups")], ["paired", L("対応のある 2 群(同じ行の値が対)", "Two paired groups (values on the same row are matched)")],
-      ["one_sample", L("1 標本(各データセットの平均を仮説の値と比べる)", "One sample (the mean of each data set against a hypothetical value)")]], (v) => { o.design = v; redraw(); })),
-    o.design === "unpaired" && group(L("2 群の SD", "SDs of the two groups"), radios(o.usevar, [["pooled", L("同じと仮定する(プールした分散。ライブラリの既定)", "Assume equal SDs (pooled variance; the library default)")],
-      ["unequal", L("同じと仮定しない(Welch の補正)", "Do not assume equal SDs (Welch's correction)")]], (v) => { o.usevar = v; })),
-    group(L("同等性の範囲(データと同じ単位)", "Equivalence bounds (in the units of the data)"),
-      field(L("下限:", "Lower bound:"), numIn(o.low, (v) => { o.low = v; })), field(L("上限:", "Upper bound:"), numIn(o.upp, (v) => { o.upp = v; })),
-      !two && field(L("仮説の値:", "Hypothetical value:"), numIn(o.mu, (v) => { o.mu = v; })),
-      two && field(L("差の向き:", "Report differences as:"), selectEl(o.direction, [["a_b", `${names[0]} - ${names[1]}`], ["b_a", `${names[1]} - ${names[0]}`]], (v) => { o.direction = v; })),
-      hint(two ? L("範囲は平均の差に対するものです。例: 差が −1 から 1 の間なら同等とみなすとき、下限 −1、上限 1。データを見る前に決めておきます。", "The bounds are for the difference between the means. Example: if a difference between -1 and 1 counts as equivalent, enter -1 and 1. Choose them before seeing the data.")
-        : L("範囲は「平均 − 仮説の値」に対するものです。データを見る前に決めておきます。", "The bounds are for the mean minus the hypothetical value. Choose them before seeing the data."))),
-    field("Alpha:", selectEl(String(o.alpha), [["0.05", L("0.05(90% 信頼区間)", "0.05 (90% confidence interval)")], ["0.01", L("0.01(98% 信頼区間)", "0.01 (98% confidence interval)")], ["0.1", L("0.10(80% 信頼区間)", "0.10 (80% confidence interval)")]], (v) => { o.alpha = Number(v); })),
-    hint(L("2 つの片側 t 検定です。両方の P 値が alpha より小さいとき同等と判断します。対応する信頼区間は 1 − 2 × alpha です。", "Two one-sided t tests. Equivalence is concluded when both P values are below alpha. The matching confidence interval is 1 - 2 × alpha."))]);
-}
-function paramsEstimation(o, names, used) {
-  return one("main", L("推定プロット", "Estimation plot"), () => [
-    field(L("対照の群:", "Control group:"), pick(o.control, names, used, (v) => { o.control = v; })),
-    confSel(o),
-    group(L("ブートストラップ (BCa)", "Bootstrap (BCa)"),
-      field(L("リサンプリングの回数:", "Number of resamples:"), numIn(o.n_boot, (v) => { o.n_boot = v; })),
-      field(L("乱数の種:", "Random seed:"), numIn(o.seed, (v) => { o.seed = v; })),
-      hint(L("回数の既定はライブラリ (scipy) の既定 9999 です。乱数の種を固定しているので、同じデータなら同じ結果になります。", "The default number of resamples is that of the library (scipy), 9999. The seed is fixed, so the same data always give the same result."))),
-    hint(L("各群の値と、対照の群との平均の差(ブートストラップ信頼区間つき)のグラフを作ります。群は対応のないものとして扱います。", "Creates a graph of the values of each group and of the difference between its mean and that of the control group, with a bootstrap confidence interval. The groups are treated as unpaired."))]);
+    o.test !== "wilcoxon" && confSel(o)]]];
 }
 function paramsFreq(o) {
   return one("main", L("度数分布", "Frequency Distribution"), () => [
@@ -1041,8 +889,6 @@ function paramsCorr(o, redraw, names, used, t) {
     group(L("ガウス分布を仮定する?", "Assume data are sampled from a Gaussian distribution?"), radios(o.method, [["pearson", L("はい。Pearson の相関係数", "Yes. Compute Pearson correlation coefficients.")], ["spearman", L("いいえ。Spearman の順位相関", "No. Compute nonparametric Spearman correlation.")]], (v) => { o.method = v; })),
     o.pairs !== "matrix" && field(L("P 値:", "P value:"), radios(o.tails, [["one", L("片側", "One-tailed")], ["two", L("両側(推奨)", "Two-tailed (recommended)")]], (v) => { o.tails = v; })),
     o.method === "pearson" && confSel(o),
-    o.method === "pearson" && bayesGroup(o, "bf_kappa", L("事前分布の幅 kappa:", "Prior width kappa:"), "1",
-      field(L("方法:", "Method:"), selectEl(o.bf_method || "ly", [["ly", L("Ly らの方法(引き伸ばした beta 分布。ライブラリの既定)", "Ly et al. (stretched beta prior; the library default)")], ["wetzels", L("Wetzels と Wagenmakers (JZS。kappa は使わない)", "Wetzels and Wagenmakers (JZS; kappa is not used)")]], (v) => { o.bf_method = v; }))),
     t.type !== "xy" && check(L("欠損のある行を除き、すべての係数を同じ行から計算する", "Exclude rows with any missing value, so every coefficient uses the same rows"), !!o.complete_rows, (v) => { o.complete_rows = v; })]);
 }
 function catGroup(o, names, used, exclude) {
@@ -1125,7 +971,7 @@ function paramsFromMv(o, redraw, names, used, which) {
       hint(L("多変量の表の 1 行 = 1 観測。群・個体は文字でも数でも入れられます。", "One row per observation. Groups and subjects may be text or numbers."))]
     : which === "survival_mv" ? [v("time", L("経過時間:", "Elapsed time:")), v("event", L("イベント / 打ち切りのコード:", "Event/censored code:")), v("group", L("群の変数:", "Grouping variable:"), true)]
       : [v("x_var", "X:"), v("y", "Y:"), v("group", L("群の変数(水準ごとに曲線を 1 本):", "Grouping variable (one curve per level):"), true)]];
-  const rest = which === "ttests_mv" ? paramsTtests(o, redraw, [L("群 1", "Group 1"), L("群 2", "Group 2")]) : which === "survival_mv" ? paramsSurvival(o, names, used).filter(([k]) => k !== "mc") : paramsNonlin(o, redraw).filter(([k]) => k !== "compare");
+  const rest = which === "ttests_mv" ? paramsTtests(o, redraw, [L("群 1", "Group 1"), L("群 2", "Group 2")]) : which === "survival_mv" ? paramsSurvival(o, names, used).filter(([k]) => k !== "mc") : paramsNonlin(o, redraw);
   return [tab, ...rest];
 }
 function paramsMultifactor(o, redraw, names, used) {
@@ -1193,29 +1039,6 @@ function paramsNested(o, redraw, names, used, anova) {
     o.compare !== "none" && field(L("検定:", "Test:"), selectEl(o.method || (o.compare === "all" ? "tukey" : "sidak"), [...(o.compare === "all" ? [["tukey", L("Tukey(推奨)", "Tukey (recommended)")]] : []), ["sidak", "Šídák"], ["bonferroni", "Bonferroni"], ["holm-sidak", "Holm-Šídák"], ["lsd", L("Fisher の LSD(補正なし)", "Fisher's LSD (uncorrected)")]], (v) => { o.method = v; })),
     hint(L("Dunnett の検定は、この形のモデルでは Python のライブラリで計算できないため、ありません。", "Dunnett's test is not offered: no Python library computes it for this model."))]]);
   return list;
-}
-function paramsBayesMixed(o, redraw, names, used, nested) {
-  const many = used.length > 2, who = nested ? L("副列", "subcolumns") : L("個体(行)", "subjects (rows)");
-  const intIn = (key, w) => h("input", { type: "text", inputmode: "decimal", value: o[key] ?? "", style: `width:${w}px`, oninput: (e) => { o[key] = e.target.value; } });
-  return [["main", L("モデル", "Model"), () => [
-    hint(nested ? L("列は固定効果、副列(個体)は変量効果の混合効果モデルを Bayes 推定します。平均の差の事後分布(中央値、区間、差が正である確率)を報告します。値は副列の中に縦に並べて入れます。", "A Bayesian mixed-effects model: columns are fixed, subcolumns (subjects) random. It reports the posterior of the differences between means (median, interval, probability that the difference is positive). Replicates are stacked down each subcolumn.")
-      : L("列(条件)は固定効果、行(個体)は変量効果の混合効果モデルを Bayes 推定します。同じ行の値は同じ個体の反復測定です。欠損値があっても使えます。", "A Bayesian mixed-effects model: columns (conditions) are fixed, rows (subjects) random. Values on one row are repeated measures of one subject. Missing values are allowed.")),
-    many ? group(L("どの差を報告する?", "Which differences?"), radios(o.compare, [
-      ["control", h("span", {}, L("各列の平均と対照の列の差", "Each column against a control column"), h("div", { class: "sub" }, pick(o.control, names, used, (v) => { o.control = v; })))],
-      ["all", L("すべての列の組の差", "Every pair of columns")]], (v) => { o.compare = v; redraw(); }))
-      : check(L("差の向きを入れ替える (A−B) と (B−A)", "Swap direction of the difference (A-B) vs. (B-A)"), !!o.swap, (v) => { o.swap = v; }),
-    group(L("事後分布の区間", "Posterior interval"), radios(o.interval || "eti", [["eti", L("等裾区間 (ETI) と中央値(既定)", "Equal-tailed interval (ETI) and median (default)")],
-      ["hdi", L("最高密度区間 (HDI) と中央値", "Highest-density interval (HDI) and median")]], (v) => { o.interval = v; }),
-      field(L("区間に含める確率:", "Probability mass of the interval:"), selectEl(String(o.conf), [["90", "90%"], ["95", L("95%(既定)", "95% (default)")], ["99", "99%"]], (v) => { o.conf = Number(v); }))),
-    group(L("事前分布", "Priors"),
-      hint(L("ライブラリ (Bambi) の既定の弱情報事前分布です。幅はデータの尺度から自動で決まり、使われた事前分布は結果に表示されます。", "The default weakly informative priors of the library (Bambi). Their scales are set from the scale of the data, and the priors used are listed in the results.")),
-      check(L(`感度分析も行う(${who}の間の SD の事前分布の幅を 0.5 倍と 2 倍にして計算し直す。時間は約 3 倍)`, `Also run a sensitivity analysis (refit with the scale of the prior of the SD among ${who} × 0.5 and × 2; about three times as long)`), o.sensitivity !== false, (v) => { o.sensitivity = v; }))]],
-  ["sampler", L("サンプラー", "Sampler"), () => [
-    field(L("連鎖ごとの抽出の回数(4 連鎖):", "Draws per chain (4 chains):"), intIn("draws", 80)),
-    field("target_accept:", intIn("target_accept", 80)),
-    field(L("乱数の種:", "Random seed:"), intIn("seed", 110)),
-    hint(L("既定は 4 連鎖 × 2500 回、target_accept 0.99、種 1 です(同じ種なら同じ結果になります)。発散した遷移の数、R-hat、有効サンプルサイズは結果に表示され、基準(発散 0、R-hat < 1.01、ESS > 400)を外れると警告が出ます。計算には 10〜30 秒かかります。",
-      "Defaults: 4 chains × 2500 draws, target_accept 0.99, seed 1 (the same seed gives the same results). Divergent transitions, R-hat and effective sample sizes are reported, with a warning when the criteria (no divergences, R-hat < 1.01, ESS > 400) are not met. The calculation takes 10 to 30 seconds."))]]];
 }
 function paramsThreeway(o) {
   return [["names", L("要因の名前", "Factor Names"), () => [
@@ -1327,29 +1150,12 @@ function paramsTranspose(o, t) {
 
 // Analyses whose result is shown as a graph of its own, and analyses that draw a curve on the data's graph.
 const RESULT_GRAPH = new Set(["freq", "roc", "ba", "pstack", "smooth", "mlr", "cox"]);
-RESULT_GRAPH.add("cuminc"); // the cumulative incidence curves
 // analyses whose result holds several graphs (key, name): one graph sheet each
 const RESULT_GRAPHS = { hclust: [["dendro", L("樹形図", "Dendrogram")], ["heatmap", L("ヒートマップ", "Heat map")]],
   kmeans: [["elbow", L("エルボー", "Elbow plot")], ["silhouette", L("シルエット", "Silhouette")], ["clustered", L("クラスタ別のデータ", "Clustered data")]], pca: [["scree", L("スクリープロット", "Scree plot")], ["prop", L("寄与率", "Proportion of variance")], ["scores", L("スコア", "PC scores")], ["loadings", L("負荷量", "Loadings")], ["biplot", L("バイプロット", "Biplot")]] };
-RESULT_GRAPH.add("power"); // the power curve
 const CURVE = new Set(["nonlin", "linreg", "spline", "deming", "interp"]);
-RESULT_GRAPH.add("estimation");
 function linkGraphs(a) {
-  // the robustness plot of a Bayes factor: its own graph sheet, made when asked for and removed when no longer asked for
-  const robust = (g) => g.fromResult && g.analysisId === a.id && g.resultKey === "bf_robust";
-  const noBf = (a.entry === "ttests" || a.entry === "ttests_mv") ? !["equal", "paired", "ratio", "lognormal"].includes(ttestKey(a.options)) // tests without a Bayes factor
-    : a.entry === "onesample" ? a.options.test === "wilcoxon"
-      : a.options.method !== "pearson" || (a.options.bf_method || "ly") !== "ly" || ((tableOf(a.tableId) || {}).type !== "xy" && (a.options.pairs || "matrix") === "matrix");
-  if (["ttests", "ttests_mv", "onesample", "corr"].includes(a.entry) && a.options.bayes && a.options.bf_robust && !noBf) {
-    const name = L("Bayes 因子の頑健性", "Bayes factor robustness");
-    if (!S.project.graphs.some(robust)) S.project.graphs.push({ id: uid("g"), name: `${shortName(a)}: ${name}`, suffix: name, tableId: a.tableId, analysisId: a.id, fromResult: true, resultKey: "bf_robust", spec: { palette: "okabe" }, typeChosen: true });
-  } else if (S.project.graphs.some(robust)) S.project.graphs = S.project.graphs.filter((g) => !robust(g));
-  const has = S.project.graphs.some((g) => g.fromResult && g.analysisId === a.id && g.resultKey !== "bf_robust");
-  if (a.entry === "multt") { // the volcano plot, when asked for
-    if (a.options.volcano && !has) S.project.graphs.push({ id: uid("g"), name: shortName(a), tableId: a.tableId, analysisId: a.id, fromResult: true, spec: {}, typeChosen: true });
-    return;
-  }
-  if (REGMETA.linkGraphs(a, has)) return;
+  const has = S.project.graphs.some((g) => g.fromResult && g.analysisId === a.id);
   if (a.entry === "ttests") { // the estimation plot, when asked for
     if (a.options.estimation && !has) S.project.graphs.push({ id: uid("g"), name: shortName(a), tableId: a.tableId, analysisId: a.id, fromResult: true, spec: { palette: "okabe" }, typeChosen: true });
     return;
@@ -1384,20 +1190,17 @@ export function parametersDialog(a, isNew) {
   const o = JSON.parse(JSON.stringify(a.options));
   // new mixed-model analyses use Kenward-Roger; saved analyses without a recorded method keep Satterthwaite
   if (isNew && o.ddf === undefined) o.ddf = hasR("kr") ? "kr" : "satterthwaite";
-  const used = a.datasets && a.datasets.length ? a.datasets : (t ? usedDatasets(t) : []);
-  const names = t ? groupNames(t) : [];
+  const used = a.datasets && a.datasets.length ? a.datasets : usedDatasets(t);
+  const names = groupNames(t);
   const two = [names[used[0]] ?? "A", names[used[1]] ?? "B"];
   const holder = h("div");
   let active = null;
   const redraw = () => {
-    const ext = REGMETA.params(a.entry, o, redraw, names, used, t, { pick, confSel, catGroup, hint });
-    if (ext) { if (!ext.some(([k]) => k === active)) active = ext[0][0]; put(holder, tabs(ext.map(([k, label]) => [k, label]), active, (k) => h("div", { class: "params" }, ext.find(([key]) => key === k)[2]()), (k) => { active = k; })); return; }
     const list = { ttests: () => paramsTtests(o, redraw, two), oneway: () => paramsOneway(o, redraw, names, used), twoway: () => paramsTwoway(o, redraw, names, used, t),
       descriptive: () => paramsDescriptive(o), normality: () => paramsNormality(o), nonlin: () => paramsNonlin(o, redraw),
       multt: () => paramsMultT(o, redraw), beta: () => paramsBeta(o, redraw, names, used),
       chisq: () => paramsChisq(o, redraw, t), fraction: () => paramsFraction(o, redraw), survival: () => paramsSurvival(o, names, used),
       gof: () => paramsGof(o, redraw, t, names, used),
-      cuminc: () => paramsCuminc(o),
       onesample: () => paramsOneSample(o, redraw), freq: () => paramsFreq(o), roc: () => paramsRoc(o, names, used), ba: () => paramsBa(o, names, used),
       outliers: () => paramsOutliers(o), pstack: () => paramsPstack(o, redraw, names, used), corr: () => paramsCorr(o, redraw, names, used, t),
       mlr: () => paramsMlr(o, redraw, names, used, false), logistic: () => paramsMlr(o, redraw, names, used, true), poisson: () => paramsMlr(o, redraw, names, used, "poisson"), cox: () => paramsCox(o, redraw, names, used), pca: () => paramsPca(o, redraw, names, used), hclust: () => paramsHclust(o, redraw, names, used), multifactor: () => paramsMultifactor(o, redraw, names, used), ttests_mv: () => paramsFromMv(o, redraw, names, used, "ttests_mv"),
@@ -1405,11 +1208,8 @@ export function parametersDialog(a, isNew) {
       nestedt: () => paramsNested(o, redraw, names, used, false), nested1: () => paramsNested(o, redraw, names, used, true), threeway: () => paramsThreeway(o),
       auc: () => paramsAuc(o), smooth: () => paramsSmooth(o, redraw), spline: () => paramsSpline(o, redraw), deming: () => paramsDeming(o), interp: () => paramsInterp(o),
       rowmeans: () => paramsRowMeans(o),
-      tost: () => paramsTost(o, redraw, two), estimation: () => paramsEstimation(o, names, used),
-      bayesnested: () => paramsBayesMixed(o, redraw, names, used, true), bayesrm: () => paramsBayesMixed(o, redraw, names, used, false),
       d_transform: () => paramsTransform(o, t), d_transformx: () => paramsTransformX(o), d_normalize: () => paramsNormalize(o, t), d_prune: () => paramsPrune(o, t),
       d_baseline: () => paramsBaseline(o, names, used), d_transpose: () => paramsTranspose(o, t), d_fraction: () => paramsFractionTable(o, t),
-      icc: () => AG.paramsOf("icc", o, redraw), kappa: () => AG.paramsOf("kappa", o, redraw), fleiss: () => AG.paramsOf("fleiss", o, redraw), power: () => AG.paramsOf("power", o, redraw),
       linreg: () => [["main", L("線形回帰", "Linear regression"), () => [hint(L("各データセットに直線をあてはめます。反復値は 1 点ずつ個別の点として扱います。設定する項目はありません。", "A straight line is fitted to each data set; each replicate is treated as an individual point. There is nothing to set."))]]] }[a.entry]();
     if (!list.some(([k]) => k === active)) active = list[0][0];
     put(holder, tabs(list.map(([k, label]) => [k, label]), active, (k) => h("div", { class: "params" }, list.find(([key]) => key === k)[2]()), (k) => { active = k; }));
@@ -1481,8 +1281,7 @@ export function renderResults(main, a) {
       put(head, corner,
         names.length > 1 && h("div", { class: "tabstrip res-tabs" }, ...names.map((n) => h("button", { class: n === activeTab[a.id] ? "on" : null, onclick: () => { activeTab[a.id] = n; draw(); } }, n))),
         h("span", { class: "spacer" }),
-        t && h("span", { class: "hint" }, L(`データ: ${t.name}`, `Data: ${t.name}`)),
-        h("button", { class: "small", title: L("この結果から、論文の「統計解析」の文章の下書きを作る", "Draft a \"Statistical analysis\" paragraph for a paper from this result"), onclick: () => AG.methodsDialog(a, runAnalysis) }, L("統計解析の文章", "Methods paragraph")),
+        h("span", { class: "hint" }, L(`データ: ${t.name}`, `Data: ${t.name}`)),
         h("button", { id: "copyResults", class: "small", onclick: async (e) => { await navigator.clipboard.writeText(resultTsv(r)); const b = e.currentTarget; b.textContent = L("コピーしました", "Copied"); setTimeout(() => { b.textContent = L("結果をコピー", "Copy results"); }, 1500); } }, L("結果をコピー", "Copy results")));
       put(body,
         h("h3", { class: "res-title" }, r.title),

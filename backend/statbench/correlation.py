@@ -163,9 +163,6 @@ def correlation(table: dict, opt: dict) -> dict:
     out = {"title": tr("相関", "Correlation"), "sections": sections, "notes": notes, "methods": methods, "references": refs_}
     if which == "matrix":
         out["graph"] = graph  # heat map of the correlation matrix
-    if opt.get("bayes"):  # Bayes factors of the correlations: an added section, no other number changes
-        from . import estimation
-        estimation.correlation_bayes(out, res, pairs, cols, which == "matrix", method, opt)
     return out
 
 
