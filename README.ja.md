@@ -15,6 +15,10 @@ Python だけで動き、Windows / macOS / Linux で同じコードを使いま�
 
 > **この配布版(0.1.0)について。** この README は最新のソースの説明です。Windows / macOS 用の 0.1.0 には次の機能が入っていません: 同等性の検定(TOST)、Bayes 因子、推定プロット、ボルケーノプロット、ICC、κ、検出力、Methods の文章の下書き、ロバスト回帰・負の二項回帰・順序回帰、偏相関、メタ解析、モデル比較、SuperPlot、累積発生率、Bayes の混合効果モデル。
 
+## ダウンロード
+
+Windows 版と macOS 版(Apple silicon)は[リリースのページ](https://github.com/Manabe-lab/tychestat/releases/latest)にあります。Python を同梱しているので、ほかに入れるものはありません。0.1.0 の配布版はこのソースより古く、入っていない解析はリリースのページに書いてあります。
+
 ## 起動
 
 ```bash

@@ -15,6 +15,10 @@ Every analysis and graph of a project can be exported as a Jupyter notebook. Its
 
 > **About this package (version 0.1.0).** This README describes the current source. The 0.1.0 package for Windows and macOS does not include the following: equivalence test (TOST), Bayes factors, estimation plot, volcano plot, ICC, kappa, power analysis, the draft of the Methods text, robust / negative binomial / ordinal regression, partial correlation, meta-analysis, model comparison, SuperPlot, cumulative incidence, and the Bayesian mixed-effects model.
 
+## Download
+
+Packages for Windows and macOS (Apple silicon) are on the [Releases page](https://github.com/Manabe-lab/tychestat/releases/latest). They bring their own Python, so nothing else needs to be installed. The 0.1.0 packages are older than this source; the release page lists the analyses they do not include.
+
 ## Start
 
 ```bash
