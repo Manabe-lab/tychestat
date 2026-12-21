@@ -4,12 +4,22 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import platform
 from importlib.metadata import version
 
-from . import lang, nbcode, summary, tables
+from . import lang, nbcode, rbridge, summary, tables
 from .lang import tr
 
 LIBS = ["numpy", "scipy", "pandas", "statsmodels", "pingouin", "lmfit", "scikit-posthocs", "scikit-learn", "scikit-survival", "matplotlib"]
+
+# prints the versions of R and of the R packages in the environment that runs the notebook
+R_VERSIONS = (
+    "import subprocess\n\n"
+    "r_versions = 'cat(R.version.string, \"\\\\n\"); for (p in commandArgs(TRUE)) if (requireNamespace(p, quietly = TRUE)) "
+    "cat(p, as.character(packageVersion(p)), \"\\\\n\")'\n"
+    "print(subprocess.run([\"Rscript\", \"-e\", r_versions, "
+    + ", ".join(f'"{p}"' for p in rbridge.PACKAGES) + "], check=True, capture_output=True, text=True).stdout)"
+)
 
 MODULE = {
     "descriptive": "column", "normality": "column", "two_group": "column", "one_way": "column",
@@ -69,19 +79,8 @@ def build(project: dict, app_version: str) -> dict:
     tabs = {t["id"]: (i + 1, t) for i, t in enumerate(project.get("tables", []))}
     analyses = {a["id"]: (i + 1, a) for i, a in enumerate(project.get("analyses", []))}
     now = _dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    libs = "\n".join(f"| {n} | {version(n)} |" for n in LIBS)
     cells = [
-        _md(
-            f"# {project.get('name') or 'TycheStat project'}\n\n"
-            + tr(f"TycheStat {app_version} が {now} に書き出した、解析の再現用ノートブックです。\n\n"
-                 "解析はすべて、一般に使われている Python ライブラリ(scipy、statsmodels、pingouin、scikit-posthocs、lmfit)を"
-                 "直接呼ぶコードで書いてあります(scikit-learn と scikit-survival も使います)。**TycheStat がなくても実行できます。**\n\n"
-                 f"書き出し時のライブラリ:\n\n| ライブラリ | バージョン |\n|---|---|\n{libs}",
-                 f"Written by TycheStat {app_version} on {now} to reproduce the analyses.\n\n"
-                 "Every analysis is written as direct calls to widely used Python libraries (scipy, statsmodels, pingouin, "
-                 "scikit-posthocs, lmfit). **It runs without TycheStat.**\n\n"
-                 f"Libraries at the time of writing:\n\n| Library | Version |\n|---|---|\n{libs}")
-        ),
+        None,  # the heading: written last, when it is known whether a cell calls R
         _code(nbcode.PRELUDE),
     ]
     for n, t in tabs.values():
@@ -159,6 +158,26 @@ def build(project: dict, app_version: str) -> dict:
             src += f"show_graph(g{i + 1}_table, g{i + 1}_spec)"
             cells.append(_md(tr(f"### グラフ {i + 1}: {g.get('name', '')}", f"### Graph {i + 1}: {g.get('name', '')}")))
             cells.append(_code(src))
+    uses_r = any(c["cell_type"] == "code" and "Rscript" in c["source"] for c in cells[1:])
+    rows = [("Python", platform.python_version()), *((n, version(n)) for n in LIBS)]
+    if uses_r:
+        caps = rbridge.capabilities()
+        if caps["available"]:
+            rows.append(("R", caps["version"].removeprefix("R version ")))
+            rows += [(f"R: {p}", v) for p, v in caps["packages"].items() if v]
+        cells.insert(2, _code(R_VERSIONS))
+    libs = "\n".join(f"| {n} | {v} |" for n, v in rows)
+    cells[0] = _md(
+            f"# {project.get('name') or 'TycheStat project'}\n\n"
+            + tr(f"TycheStat {app_version} が {now} に書き出した、解析の再現用ノートブックです。\n\n"
+                 "解析はすべて、一般に使われている Python ライブラリ(scipy、statsmodels、pingouin、scikit-posthocs、lmfit)を"
+                 "直接呼ぶコードで書いてあります(scikit-learn と scikit-survival も使います)。**TycheStat がなくても実行できます。**\n\n"
+                 f"書き出し時のバージョン:\n\n| ライブラリ | バージョン |\n|---|---|\n{libs}",
+                 f"Written by TycheStat {app_version} on {now} to reproduce the analyses.\n\n"
+                 "Every analysis is written as direct calls to widely used Python libraries (scipy, statsmodels, pingouin, "
+                 "scikit-posthocs, lmfit). **It runs without TycheStat.**\n\n"
+                 f"Versions at the time of writing:\n\n| Library | Version |\n|---|---|\n{libs}")
+    )
     return {
         "cells": cells,
         "metadata": {

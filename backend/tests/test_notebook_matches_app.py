@@ -114,7 +114,8 @@ def test_one_notebook_with_several_tables_and_analyses_runs_as_a_file(tmp_path):
     back = json.loads(path.read_text(encoding="utf-8"))
     assert back["nbformat"] == 4 and all(c["cell_type"] in ("code", "markdown") for c in back["cells"])
     code = ["".join(c["source"]) if isinstance(c["source"], list) else c["source"] for c in back["cells"] if c["cell_type"] == "code"]
-    assert len(code) == 1 + 2 * len(kinds)  # the prelude, then one data cell and one analysis cell each
+    uses_r = any("Rscript" in c for c in code[2:])  # then a cell that prints the versions of R and its packages follows the prelude
+    assert len(code) == 1 + uses_r + 2 * len(kinds)  # the prelude, then one data cell and one analysis cell each
     ns, pool = {"__name__": "__main__"}, []
     import contextlib
     import io

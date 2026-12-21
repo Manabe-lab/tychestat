@@ -1542,7 +1542,9 @@ from scipy import stats
 from statsmodels.stats.anova import anova_lm
 from statsmodels.stats.multitest import multipletests
 
+import platform
 from importlib.metadata import version
+print("Python", platform.python_version())
 for name in ["numpy", "scipy", "pandas", "statsmodels", "pingouin", "scikit-posthocs", "lmfit", "scikit-learn", "scikit-survival"]:
     print(name, version(name))'''
 

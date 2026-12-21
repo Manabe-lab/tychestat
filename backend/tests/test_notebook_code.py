@@ -320,3 +320,33 @@ def test_survival_median_flat_at_one_half_in_notebook():
     t = {"type": "survival", "groups": ["g"], "nrep": 1, "rowLabels": [2, 4, 6, 8], "values": [[[1]], [[1]], [[1]], [[1]]]}
     _, text = run("survival", t, {})
     assert "median survival = 5.0" in text
+
+
+def test_the_notebook_lists_python_and_r_versions():
+    import contextlib
+    import io
+    import platform
+
+    from statbench import notebook, rbridge
+
+    def project(opt):
+        return {"name": "p", "tables": [dict(RM1, id="t")], "analyses": [{"id": "a", "name": "a", "kind": "rm_one_way", "tableId": "t", "options": opt}], "graphs": []}
+
+    plain = notebook.build(project({"sphericity": "assumed"}), "test")["cells"]
+    assert f"| Python | {platform.python_version()} |" in plain[0]["source"] and "| R |" not in plain[0]["source"]
+    assert not any("Rscript" in c["source"] for c in plain)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(plain[1]["source"], {})
+    assert f"Python {platform.python_version()}" in out.getvalue()
+
+    if not rbridge.capabilities()["emmeans"]:
+        pytest.skip("needs R with emmeans")
+    with_r = notebook.build(project({"sphericity": "assumed", "compare": "all", "method": "tukey"}), "test")["cells"]
+    caps = rbridge.capabilities()
+    head = with_r[0]["source"]
+    assert f"| R | {caps['version'].removeprefix('R version ')} |" in head and f"| R: emmeans | {caps['packages']['emmeans']} |" in head
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        exec(with_r[2]["source"], {})  # the cell that prints the versions of R and its packages when the notebook runs
+    assert caps["version"] in out.getvalue() and f"emmeans {caps['packages']['emmeans']}" in out.getvalue()

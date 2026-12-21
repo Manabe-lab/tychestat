@@ -242,7 +242,9 @@ def test_notebook_handles_a_subset_of_data_sets_and_english():
     nb = client.post("/api/notebook", json={"project": project}, cookies={"tychestat_lang": "en"}).json()
     assert "It runs without TycheStat." in nb["cells"][0]["source"]
     code = [c["source"] for c in nb["cells"] if c["cell_type"] == "code"]
-    assert "t1['trt2']" in code[2] and "# two-tailed" in code[2] and "multiple comparisons" in code[3]
+    r = any("Rscript" in c for c in code[2:])  # then a cell that prints the versions of R follows the prelude
+    assert ("R.version.string" in code[1]) == r
+    assert "t1['trt2']" in code[2 + r] and "# two-tailed" in code[2 + r] and "multiple comparisons" in code[3 + r]
     import contextlib, io
     ns = {}
     with contextlib.redirect_stdout(io.StringIO()):
