@@ -40,6 +40,15 @@ The items of "Export ▾" depend on the sheet that is open.
 - It shows exactly which function and which settings produced each result on the screen. Use it as supplementary material for a paper or as a record of the analysis.
 - An analysis that uses R is included as an R script and needs R to run.
 
+### Version record
+
+The notebook shows the versions of the software used for the calculations in two places.
+
+- **The table at the top**: the environment at the time of export. It lists the versions of TycheStat, Python and each library, with the date and time of the export. If an analysis uses R, it also lists the versions of R and of the R packages (emmeans, lme4, lmerTest and others).
+- **The first code cell**: prints the versions of Python and the libraries in the environment that runs the notebook. If an analysis uses R, the next cell prints the versions of R and its packages.
+
+If the results differ slightly on another computer, compare the two to see whether a difference in versions is the cause.
+
 ## Keys
 
 | Key | Action |
